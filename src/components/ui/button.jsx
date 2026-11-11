@@ -3,31 +3,38 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
+// Доработано под DESIGN.md: все кнопки — пилюли высотой 44, label-lg 15/600,
+// фокус — кольцо 3 px primary 40% с отступом 2 px, неактивная — прозрачность 40%.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
-        outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost:
-          "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        // button-increment (+1) — графит
+        default: "bg-ink text-on-ink hover:bg-ink-hover",
+        // button-primary — жёлтый, одно главное действие на экране
+        accent: "bg-sunny text-on-sunny hover:bg-sunny-hover",
+        // button-decrement (−1) — белая пилюля
+        white: "bg-card text-foreground hover:bg-card/70",
+        // button-destructive
+        destructive: "bg-destructive text-white hover:bg-destructive/90",
+        // button-secondary («Отмена») — белая с рамкой
+        outline: "border border-border bg-card text-foreground hover:bg-accent",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        // button-icon (×)
+        ghost: "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+        // button-link — серый текст с подчёркиванием (используется с size="inline")
+        link: "text-sm font-normal text-muted-foreground underline underline-offset-4 hover:text-foreground",
       },
       size: {
-        default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5",
-        lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
+        default: "h-11 px-5 has-[>svg]:px-4",
+        sm: "h-9 gap-1.5 px-4 has-[>svg]:px-3",
+        lg: "h-12 px-6 has-[>svg]:px-5",
+        icon: "size-10",
         "icon-sm": "size-8",
-        "icon-lg": "size-10",
+        "icon-lg": "size-11",
+        // для ссылок: без высоты и отступов
+        inline: "h-auto rounded-sm p-0",
       },
     },
     defaultVariants: {

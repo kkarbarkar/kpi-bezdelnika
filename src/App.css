@@ -1,61 +1,36 @@
 /*
- * Раскладка страницы и столбцы графика. Всё остальное — компоненты shadcn/ui и классы Tailwind.
+ * Раскладка страницы и сетка карточек (DESIGN.md → Layout). Всё остальное — компоненты shadcn/ui и классы Tailwind.
  * Стили лежат в слое components, чтобы классы Tailwind (слой utilities) могли их переопределять.
  */
 @layer components {
   .app {
-    max-width: 1040px;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 24px 16px 48px;
   }
 
-  /* Сетка карточек */
+  /* До 1024 px — одна колонка: карточки, под ними Weekly report. */
+  .page-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
   .metrics-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 16px;
+    gap: 20px;
   }
 
-  /* Столбцы графика Weekly report */
-  .chart__bars {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 8px;
-    align-items: end;
-    min-height: 190px;
-  }
+  /* От 1024 px — две колонки: карточки слева, Weekly report (360 px) справа. */
+  @media (min-width: 1024px) {
+    .app {
+      padding: 32px 32px 56px;
+    }
 
-  .chart__col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-
-  .chart__value {
-    font-size: 13px;
-    font-weight: 600;
-  }
-
-  .chart__bar {
-    width: 100%;
-    max-width: 48px;
-    background: var(--chart-bar);
-    border-radius: 6px 6px 0 0;
-  }
-
-  .chart__col--today .chart__bar {
-    background: var(--primary);
-  }
-
-  .chart__label {
-    font-size: 13px;
-    color: var(--muted-foreground);
-  }
-
-  .chart__col--today .chart__label {
-    color: var(--foreground);
-    font-weight: 600;
+    .page-columns {
+      grid-template-columns: minmax(0, 1fr) 360px;
+    }
   }
 }

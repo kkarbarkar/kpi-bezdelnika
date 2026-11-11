@@ -1,50 +1,87 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Тема shadcn/ui. Палитра перенесена из первой версии (до этапа дизайна по reference.png). */
-:root {
-  --radius: 0.625rem;
+/* Шрифты локально (DESIGN.md → Typography): Onest — весь интерфейс, Rubik 800 italic — только дисплейный заголовок. */
+@import "@fontsource-variable/onest";
+@import "@fontsource/rubik/cyrillic-800-italic.css";
+@import "@fontsource/rubik/latin-800-italic.css";
 
-  --background: #f4f5f7;
-  --foreground: #1d2330;
+/*
+ * Тема по DESIGN.md (Lavender Office). Имена переменных shadcn сохранены, чтобы компоненты не ломались.
+ * Соответствие токенам DESIGN.md:
+ *   neutral → --background, surface → --card, on-surface → --foreground, on-surface-muted → --muted-foreground,
+ *   surface-muted → --muted / --secondary, primary → --primary, accent (жёлтый) → --sunny
+ *   (имя --accent у shadcn занято фоном наведения), ink → --ink, destructive → --destructive.
+ */
+:root {
+  --background: #f6f6f6;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #1d2330;
+  --card-foreground: #111111;
   --popover: #ffffff;
-  --popover-foreground: #1d2330;
-  --primary: #2f5bd3;
+  --popover-foreground: #111111;
+  --primary: #6a4fe0;
   --primary-foreground: #ffffff;
-  --secondary: #e8f1ff;
-  --secondary-foreground: #2f5bd3;
-  --muted: #f4f5f7;
-  --muted-foreground: #6b7280;
-  --accent: #eef2fb;
-  --accent-foreground: #1d2330;
+  --secondary: #f1f1f1;
+  --secondary-foreground: #111111;
+  --muted: #f1f1f1;
+  --muted-foreground: #646464;
+  --accent: #f1f1f1;
+  --accent-foreground: #111111;
   --destructive: #d92d20;
   --destructive-foreground: #ffffff;
-  --border: #dde1e7;
-  --input: #dde1e7;
-  --ring: #2f5bd3;
+  --border: #e9e9e9;
+  --input: #e9e9e9;
+  --ring: #6a4fe0;
 
-  /* Уровни расхода лимита: ok — синий, warning — жёлтый, danger — красный. */
-  --ok: #2f5bd3;
-  --ok-soft: #e8f1ff;
-  --ok-foreground: #2f5bd3;
-  --warning: #e0a100;
-  --warning-soft: #fff3d6;
-  --warning-foreground: #8a5a00;
-  --danger: #d92d20;
-  --danger-soft: #fde4e4;
-  --danger-foreground: #b42318;
+  /* Действия */
+  --ink: #1f2123;
+  --ink-hover: #34373a;
+  --on-ink: #ffffff;
+  --sunny: #fed64d;
+  --sunny-hover: #f5cb3a;
+  --on-sunny: #1f2123;
 
-  /* Столбцы графика */
-  --chart-bar: #b7c6ee;
+  /* Пастельные плитки — по кругу по позиции метрики */
+  --tile-blue: #f2fafe;
+  --tile-cream: #fef8e8;
+  --tile-green: #eaf5d6;
+  --tile-pink: #fdeef5;
+  --tile-danger: #ffe3da;
+  --gauge-track: rgb(31 33 35 / 0.08);
+
+  /* Уровни расхода лимита */
+  --level-ok: #957cf6;
+  --level-ok-soft: #efeafe;
+  --on-level-ok-soft: #5b3fd6;
+  --level-warning: #f5a524;
+  --level-warning-soft: #fff3d6;
+  --on-level-warning-soft: #8a5a00;
+  --level-danger: #eb7560;
+  --level-danger-soft: #ffecec;
+  --on-level-danger-soft: #b42318;
+
+  /* График */
+  --chart-idle: #ebe8fb;
+  --chart-active: #957cf6;
+
+  /* Пустое состояние */
+  --hero-from: #7558e8;
+  --hero-to: #5b3fd6;
+
+  /* Окна */
+  --overlay: rgb(31 33 35 / 0.45);
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-field: 12px;
+  --radius-tile: 20px;
+  --radius-card: 28px;
+
+  --shadow-dialog: 0 24px 48px -12px rgb(31 33 35 / 0.18);
+
+  --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Rubik", "Onest Variable", system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -66,18 +103,34 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-ok: var(--ok);
-  --color-ok-soft: var(--ok-soft);
-  --color-ok-foreground: var(--ok-foreground);
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-danger: var(--danger);
-  --color-danger-soft: var(--danger-soft);
-  --color-danger-foreground: var(--danger-foreground);
-  --color-chart-bar: var(--chart-bar);
+  --color-ink: var(--ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-on-ink: var(--on-ink);
+  --color-sunny: var(--sunny);
+  --color-sunny-hover: var(--sunny-hover);
+  --color-on-sunny: var(--on-sunny);
 
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-tile-blue: var(--tile-blue);
+  --color-tile-cream: var(--tile-cream);
+  --color-tile-green: var(--tile-green);
+  --color-tile-pink: var(--tile-pink);
+  --color-tile-danger: var(--tile-danger);
+
+  --color-level-ok: var(--level-ok);
+  --color-level-ok-soft: var(--level-ok-soft);
+  --color-on-level-ok-soft: var(--on-level-ok-soft);
+  --color-level-warning: var(--level-warning);
+  --color-level-warning-soft: var(--level-warning-soft);
+  --color-on-level-warning-soft: var(--on-level-warning-soft);
+  --color-level-danger: var(--level-danger);
+  --color-level-danger-soft: var(--level-danger-soft);
+  --color-on-level-danger-soft: var(--on-level-danger-soft);
+
+  --color-chart-idle: var(--chart-idle);
+  --color-chart-active: var(--chart-active);
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-overlay: var(--overlay);
 }
 
 @layer base {
@@ -85,6 +138,17 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* DESIGN.md: уважать prefers-reduced-motion — без анимации шкал и окон. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

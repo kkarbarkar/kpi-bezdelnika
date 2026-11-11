@@ -135,20 +135,26 @@ export default function App() {
     <div className="app">
       <Header metrics={state.metrics} todayCounts={todayCounts} />
 
-      <main>
-        <section className="mb-8" aria-labelledby="today-title">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-            <h2 id="today-title" className="text-lg font-semibold">
+      {/* От 1024 px — две колонки: карточки слева, Weekly report справа; уже — одна колонка. */}
+      <main className="page-columns">
+        <section aria-labelledby="today-title">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="today-title" className="text-xl font-semibold">
               KPI на сегодня
             </h2>
-            {hasMetrics && <Button onClick={openAddModal}>+ Новая метрика</Button>}
+            {hasMetrics && (
+              <Button variant="accent" onClick={openAddModal}>
+                + Новая метрика
+              </Button>
+            )}
           </div>
           {hasMetrics ? (
             <div className="metrics-grid">
-              {state.metrics.map((metric) => (
+              {state.metrics.map((metric, index) => (
                 <MetricCard
                   key={metric.id}
                   metric={metric}
+                  index={index}
                   count={todayCounts[metric.id] ?? 0}
                   onIncrement={() => changeCount('increment', metric.id)}
                   onDecrement={() => changeCount('decrement', metric.id)}
@@ -160,16 +166,36 @@ export default function App() {
               ))}
             </div>
           ) : (
-            <Empty className="border bg-card p-8 md:p-8">
-              <EmptyHeader>
-                <EmptyTitle>KPI не назначены</EmptyTitle>
-                <EmptyDescription>Отдел мониторинга безделья ожидает ваших показателей.</EmptyDescription>
+            // empty-hero (DESIGN.md): единственный градиент в интерфейсе.
+            <Empty className="gap-5 rounded-card bg-linear-to-br from-hero-from to-hero-to p-10 text-white md:p-10">
+              <EmptyHeader className="gap-3">
+                <img
+                  src="/emoji/sleeping_face_3d.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={96}
+                  height={96}
+                  className="size-24"
+                />
+                <EmptyTitle
+                  className="font-display text-[32px] leading-[1.1] font-extrabold tracking-[-0.01em] text-white italic"
+                  role="heading"
+                  aria-level={3}
+                >
+                  KPI не назначены
+                </EmptyTitle>
+                <EmptyDescription className="text-base text-white/90">
+                  Отдел мониторинга безделья ожидает ваших показателей.
+                </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                <Button onClick={openAddModal}>Назначить первый KPI</Button>
+              <EmptyContent className="gap-3">
+                <Button variant="accent" onClick={openAddModal}>
+                  Назначить первый KPI
+                </Button>
                 <Button
                   variant="link"
-                  className="h-auto p-0 text-muted-foreground underline hover:text-foreground"
+                  size="inline"
+                  className="text-white hover:text-white/80"
                   onClick={restoreDefaults}
                 >
                   Вернуть стартовый набор
@@ -179,16 +205,16 @@ export default function App() {
           )}
         </section>
 
-        <section className="mb-8">
+        <aside aria-label="Weekly report">
           <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
-        </section>
+        </aside>
       </main>
 
-      <footer>
+      <footer className="mt-10">
         <Separator className="mb-4" />
         <Button
           variant="link"
-          className="h-auto p-0 text-muted-foreground underline hover:text-foreground"
+          size="inline"
           onClick={(event) => {
             rememberOpener(event);
             setConfirmRequest({ kind: 'reset' });

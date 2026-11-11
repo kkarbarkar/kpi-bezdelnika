@@ -93,10 +93,12 @@ function AddMetricForm({ existingNames, onSubmit, onCancel, nameRef }) {
       </Field>
 
       <DialogFooter>
-        <Button type="button" variant="outline" className="shadow-none" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={onCancel}>
           Отмена
         </Button>
-        <Button type="submit">Утвердить</Button>
+        <Button type="submit" variant="accent">
+          Утвердить
+        </Button>
       </DialogFooter>
     </form>
   );
