@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Тема shadcn/ui. Палитра перенесена из первой версии (до этапа дизайна по reference.png). */
+:root {
+  --radius: 0.625rem;
+
+  --background: #f4f5f7;
+  --foreground: #1d2330;
+  --card: #ffffff;
+  --card-foreground: #1d2330;
+  --popover: #ffffff;
+  --popover-foreground: #1d2330;
+  --primary: #2f5bd3;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f1ff;
+  --secondary-foreground: #2f5bd3;
+  --muted: #f4f5f7;
+  --muted-foreground: #6b7280;
+  --accent: #eef2fb;
+  --accent-foreground: #1d2330;
+  --destructive: #d92d20;
+  --destructive-foreground: #ffffff;
+  --border: #dde1e7;
+  --input: #dde1e7;
+  --ring: #2f5bd3;
+
+  /* Уровни расхода лимита: ok — синий, warning — жёлтый, danger — красный. */
+  --ok: #2f5bd3;
+  --ok-soft: #e8f1ff;
+  --ok-foreground: #2f5bd3;
+  --warning: #e0a100;
+  --warning-soft: #fff3d6;
+  --warning-foreground: #8a5a00;
+  --danger: #d92d20;
+  --danger-soft: #fde4e4;
+  --danger-foreground: #b42318;
+
+  /* Столбцы графика */
+  --chart-bar: #b7c6ee;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-foreground: var(--ok-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-chart-bar: var(--chart-bar);
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}

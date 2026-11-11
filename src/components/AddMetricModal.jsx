@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import Modal from './Modal.jsx';
+import { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export const LIMIT_MAX = 999;
 
@@ -8,86 +17,123 @@ function normalizeName(name) {
   return name.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru');
 }
 
-export default function AddMetricModal({ existingNames, onSubmit, onClose }) {
+// Форма живёт внутри DialogContent: при закрытии окна она размонтируется,
+// поэтому при следующем открытии поля снова пустые.
+function AddMetricForm({ existingNames, onSubmit, onCancel, nameRef }) {
   const [name, setName] = useState('');
   const [limit, setLimit] = useState('');
-  const [error, setError] = useState('');
-  const nameRef = useRef(null);
-
-  useEffect(() => {
-    nameRef.current?.focus();
-  }, []);
+  // { field: 'name' | 'limit', message }
+  const [error, setError] = useState(null);
 
   function handleSubmit(event) {
     event.preventDefault();
     const cleanName = name.trim().replace(/\s+/g, ' ');
     if (!cleanName) {
-      setError('Укажите название KPI.');
+      setError({ field: 'name', message: 'Укажите название KPI.' });
       return;
     }
     if (existingNames.some((existing) => normalizeName(existing) === normalizeName(cleanName))) {
-      setError(`KPI „${cleanName}“ уже существует. Придумайте другое название.`);
+      setError({
+        field: 'name',
+        message: `KPI „${cleanName}“ уже существует. Придумайте другое название.`,
+      });
       return;
     }
     // Только цифры: «1e1», «2.5» и «-3» не проходят.
     const rawLimit = limit.trim();
     const parsedLimit = Number(rawLimit);
     if (!/^\d+$/.test(rawLimit) || parsedLimit < 1 || parsedLimit > LIMIT_MAX) {
-      setError(`Дневной лимит — целое число от 1 до ${LIMIT_MAX}.`);
+      setError({ field: 'limit', message: `Дневной лимит — целое число от 1 до ${LIMIT_MAX}.` });
       return;
     }
     onSubmit({ name: cleanName, limit: parsedLimit });
   }
 
+  const nameInvalid = error?.field === 'name';
+  const limitInvalid = error?.field === 'limit';
+
   return (
-    <Modal title="Новый KPI" onClose={onClose}>
-      <form onSubmit={handleSubmit} noValidate>
-        <label className="field">
-          <span className="field__label">Название</span>
-          <input
-            ref={nameRef}
-            className="field__input"
-            type="text"
-            value={name}
-            maxLength={60}
-            placeholder="Например, «Сказала „начну с понедельника“»"
-            onChange={(event) => {
-              setName(event.target.value);
-              setError('');
-            }}
-          />
-        </label>
-        <label className="field">
-          <span className="field__label">Дневной лимит</span>
-          <input
-            className="field__input"
-            type="number"
-            min={1}
-            max={LIMIT_MAX}
-            step={1}
-            inputMode="numeric"
-            value={limit}
-            placeholder={`От 1 до ${LIMIT_MAX}`}
-            onChange={(event) => {
-              setLimit(event.target.value);
-              setError('');
-            }}
-          />
-        </label>
-        {error && (
-          <p className="field__error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="modal__actions">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Отмена
-          </button>
-          <button type="submit" className="btn btn--primary">
-            Утвердить
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      <Field data-invalid={nameInvalid || undefined}>
+        <FieldLabel htmlFor="metric-name">Название</FieldLabel>
+        <Input
+          ref={nameRef}
+          id="metric-name"
+          type="text"
+          value={name}
+          maxLength={60}
+          placeholder="Например, «Сказала „начну с понедельника“»"
+          aria-invalid={nameInvalid || undefined}
+          onChange={(event) => {
+            setName(event.target.value);
+            setError(null);
+          }}
+        />
+        {nameInvalid && <FieldError>{error.message}</FieldError>}
+      </Field>
+
+      <Field data-invalid={limitInvalid || undefined}>
+        <FieldLabel htmlFor="metric-limit">Дневной лимит</FieldLabel>
+        <Input
+          id="metric-limit"
+          type="number"
+          min={1}
+          max={LIMIT_MAX}
+          step={1}
+          inputMode="numeric"
+          value={limit}
+          placeholder={`От 1 до ${LIMIT_MAX}`}
+          aria-invalid={limitInvalid || undefined}
+          onChange={(event) => {
+            setLimit(event.target.value);
+            setError(null);
+          }}
+        />
+        {limitInvalid && <FieldError>{error.message}</FieldError>}
+      </Field>
+
+      <DialogFooter>
+        <Button type="button" variant="outline" className="shadow-none" onClick={onCancel}>
+          Отмена
+        </Button>
+        <Button type="submit">Утвердить</Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+// Dialog из shadcn/ui (Radix): Esc и клик мимо окна закрывают его, фокус не выходит за окно,
+// страница под окном не прокручивается.
+export default function AddMetricModal({ open, existingNames, onSubmit, onClose, onCloseAutoFocus }) {
+  const nameRef = useRef(null);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="sm:max-w-[420px]"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          nameRef.current?.focus();
+        }}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-xl">Новый KPI</DialogTitle>
+        </DialogHeader>
+        <AddMetricForm
+          existingNames={existingNames}
+          onSubmit={onSubmit}
+          onCancel={onClose}
+          nameRef={nameRef}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -1,3 +1,5 @@
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { formatLongDate } from '../dates.js';
 import { LEVEL_ORDER, getUsage, pluralize } from '../usage.js';
 
@@ -24,30 +26,37 @@ export default function Header({ metrics, todayCounts }) {
   const status = metrics.length > 0 ? getDayStatus(metrics, todayCounts) : null;
 
   return (
-    <header className="header">
-      <div className="header__top">
-        <div>
-          <h1 className="header__title">KPI бездельника</h1>
-          <p className="header__subtitle">Отчётность по ключевым показателям безделья</p>
+    <header className="mb-6">
+      <Card className="gap-4 px-6 py-5 shadow-none">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">KPI бездельника</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Отчётность по ключевым показателям безделья
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{formatLongDate()}</span>
+            {/* Место под блок пользователя: появится вместе с авторизацией (не в v1). */}
+            <div className="header__user" />
+          </div>
         </div>
-        <div className="header__meta">
-          <span className="header__date">{formatLongDate()}</span>
-          {/* Место под блок пользователя: появится вместе с авторизацией (не в v1). */}
-          <div className="header__user" />
-        </div>
-      </div>
-      <p className="header__summary">
-        Сегодня:{' '}
-        <strong>
-          {total} {pluralize(total, ['действие', 'действия', 'действий'])}
-        </strong>
-        {status && (
-          <>
-            {' '}
-            · Status: <span className={`status status--${status.level}`}>{status.label}</span>
-          </>
-        )}
-      </p>
+        <p>
+          Сегодня:{' '}
+          <strong>
+            {total} {pluralize(total, ['действие', 'действия', 'действий'])}
+          </strong>
+          {status && (
+            <>
+              {' '}
+              · Status:{' '}
+              <Badge variant={status.level} className="text-sm font-semibold">
+                {status.label}
+              </Badge>
+            </>
+          )}
+        </p>
+      </Card>
     </header>
   );
 }
