@@ -15,6 +15,8 @@ import MetricCard from './components/MetricCard.jsx';
 import AddMetricModal from './components/AddMetricModal.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import WeeklyChart from './components/WeeklyChart.jsx';
+import PromoCard from './components/PromoCard.jsx';
+import MascotSloth from './components/MascotSloth.jsx';
 
 function setCount(state, day, metricId, value) {
   const dayCounts = state.counts[day] ?? {};
@@ -205,8 +207,13 @@ export default function App() {
           )}
         </section>
 
-        <aside aria-label="Weekly report">
-          <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
+        <aside aria-label="Weekly report" className="relative flex flex-col gap-5">
+          <MascotSloth />
+          {/* z-10: карточка графика перекрывает нижнюю часть ленивца — он «выглядывает» из-за края. */}
+          <div className="relative z-10">
+            <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
+          </div>
+          <PromoCard />
         </aside>
       </main>
 

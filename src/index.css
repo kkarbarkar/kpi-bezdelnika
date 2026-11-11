@@ -49,6 +49,10 @@
   --tile-pink: #fdeef5;
   --tile-danger: #ffe3da;
   --gauge-track: rgb(31 33 35 / 0.08);
+  --gauge-ok-from: #957cf6; /* лаванда → */
+  --gauge-ok-to: #f28cc0; /* → розовый */
+  --gauge-warning-from: #fed64d; /* жёлтый → */
+  --gauge-warning-to: #f5a524; /* → оранжевый; danger — сплошной --level-danger */
 
   /* Уровни расхода лимита */
   --level-ok: #957cf6;

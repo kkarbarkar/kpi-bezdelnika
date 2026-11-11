@@ -14,8 +14,8 @@ const buttonVariants = cva(
         default: "bg-ink text-on-ink hover:bg-ink-hover",
         // button-primary — жёлтый, одно главное действие на экране
         accent: "bg-sunny text-on-sunny hover:bg-sunny-hover",
-        // button-decrement (−1) — белая пилюля
-        white: "bg-card text-foreground hover:bg-card/70",
+        // button-decrement (−1) — белая пилюля с рамкой 1 px; неактивная — 60%, а не 40%
+        white: "border border-border bg-card text-foreground hover:bg-card/70 disabled:opacity-60",
         // button-destructive
         destructive: "bg-destructive text-white hover:bg-destructive/90",
         // button-secondary («Отмена») — белая с рамкой

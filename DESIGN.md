@@ -28,6 +28,10 @@ colors:
   tile-green: "#EAF5D6"
   tile-pink: "#FDEEF5"
   gauge-track: "#1F212314"      # графит 8% — трек шкалы на любой плитке
+  gauge-ok-from: "#957CF6"      # дуга ok: лаванда →
+  gauge-ok-to: "#F28CC0"        # → розовый
+  gauge-warning-from: "#FED64D" # дуга warning: жёлтый →
+  gauge-warning-to: "#F5A524"   # → оранжевый (danger — сплошной коралл level-danger)
   # Уровни расхода лимита
   level-ok: "#957CF6"
   level-ok-soft: "#EFEAFE"
@@ -50,6 +54,12 @@ typography:
   display:
     fontFamily: Rubik
     fontSize: 32px
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: -0.01em
+  display-sm:
+    fontFamily: Rubik
+    fontSize: 26px
     fontWeight: 800
     lineHeight: 1.1
     letterSpacing: -0.01em
@@ -108,7 +118,8 @@ spacing:
   lg: 16px
   xl: 24px
   2xl: 32px
-  card-padding: 20px
+  card-padding: 16px
+  card-gap: 12px
   dialog-padding: 28px
   grid-gap: 20px
   column-gap: 24px
@@ -165,17 +176,22 @@ components:
   metric-count:
     typography: "{typography.metric-value}"
   gauge:
-    width: 160px
-    height: 88px
-    strokeWidth: 14px
+    width: 140px
+    height: 77px
+    strokeWidth: 12px
     trackColor: "{colors.gauge-track}"
     rounded: "{rounded.full}"
   gauge-ok:
-    fillColor: "{colors.level-ok}"
+    fillFrom: "{colors.gauge-ok-from}"
+    fillTo: "{colors.gauge-ok-to}"
   gauge-warning:
-    fillColor: "{colors.level-warning}"
+    fillFrom: "{colors.gauge-warning-from}"
+    fillTo: "{colors.gauge-warning-to}"
   gauge-danger:
     fillColor: "{colors.level-danger}"
+  gauge-zero-dot:
+    size: 12px
+    rounded: "{rounded.full}"
   usage-badge-ok:
     backgroundColor: "{colors.level-ok-soft}"
     textColor: "{colors.on-level-ok-soft}"
@@ -207,6 +223,8 @@ components:
     backgroundColor: "#34373A"
   button-decrement:
     backgroundColor: "{colors.surface}"
+    borderColor: "{colors.border}"
+    borderWidth: 1px
     textColor: "{colors.on-surface}"
     rounded: "{rounded.full}"
     height: 44px
@@ -264,6 +282,21 @@ components:
     typography: "{typography.display}"
   empty-hero-emoji:
     size: 96px
+  metric-icon:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.full}"
+    size: 40px
+  metric-icon-emoji:
+    size: 24px
+  mascot:
+    size: 140px
+  promo-card:
+    backgroundColor: "{colors.hero-to}"
+    textColor: "{colors.on-hero}"
+    rounded: "{rounded.xl}"
+    padding: "{spacing.xl}"
+  promo-card-title:
+    typography: "{typography.display-sm}"
   dialog:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.xl}"
@@ -282,7 +315,7 @@ components:
 
 Источник стиля — `reference.png` (дашборд FlavorFit). Из образца берём: светлый фон, пастельные плитки отчёта, полукруглые шкалы, график из скруглённых столбцов, жёлтую главную кнопку, графитовые пилюли, лавандовый акцент, фиолетовую промо-карточку, 3D-персонажей. **Не берём:** фиолетовый фон презентации, окно браузера, меню разделов, поиск, расписание, список покупок, карточку рецепта, приветствие с аватаром, наклон и «парящие» тени.
 
-Персонажи образца заменены 3D-эмодзи **Microsoft Fluent Emoji 3D** (лицензия MIT, © Microsoft Corporation): 🥱 «Yawning Face» в шапке и 😴 «Sleeping Face» в пустом состоянии. Файлы PNG хранятся локально в `public/emoji/`, внешних запросов нет. Источник: [github.com/microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) — `assets/Yawning face/3D/yawning_face_3d.png`, `assets/Sleeping face/3D/sleeping_face_3d.png`; лицензия MIT, Copyright (c) Microsoft Corporation.
+Персонажи образца заменены 3D-эмодзи **Microsoft Fluent Emoji 3D** (лицензия MIT, © Microsoft Corporation): 🥱 «Yawning Face» в шапке, 😴 «Sleeping Face» в пустом состоянии, большой ленивец 🦥 «Sloth» — маскот, выглядывающий из-за колонки Weekly report (как кукуруза в образце), и иконки метрик в белых кругах (как иконки в плитках образца). Файлы PNG хранятся локально в `public/emoji/`, внешних запросов нет. Источник: [github.com/microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji) — `assets/<Name>/3D/<name>_3d.png` для Yawning face, Sleeping face, Sloth, Ice, Face exhaling, Brick, Alarm clock, Mobile phone, Pushpin; лицензия MIT, Copyright (c) Microsoft Corporation.
 
 ## Colors
 
@@ -296,7 +329,9 @@ components:
 - **Пастельные плитки:** голубой `tile-blue` #F2FAFE, кремовый `tile-cream` #FEF8E8, зелёный `tile-green` #EAF5D6, розовый `tile-pink` #FDEEF5 — сняты с плиток Water / Weight / BPM / Calories образца.
 - **Уровни расхода лимита:** ok — лавандовый `level-ok` #957CF6, warning — янтарный `level-warning` #F5A524, danger — коралловый `level-danger` #EB7560. Для текста плашек — тёмные пары `on-level-*-soft` на светлых `level-*-soft` (все ≥ 4.5:1).
 - **Destructive (#D92D20):** кнопки «Ликвидировать» и «Сбросить» в окнах подтверждения (белый текст 4.8:1).
-- **Hero Gradient (`hero-from` #7558E8 → `hero-to` #5B3FD6):** только фон пустого состояния, по диагонали сверху-слева вниз-вправо. Это затемнённый вариант промо-карточки образца (#A18AFB → #7E63EE): на оригинале белый текст даёт 2.8–4.3:1, на затемнённом — 4.9–6.7:1.
+- **Hero Gradient (`hero-from` #7558E8 → `hero-to` #5B3FD6):** фон пустого состояния и промо-карточки под Weekly report, по диагонали сверху-слева вниз-вправо. Это затемнённый вариант промо-карточки образца (#A18AFB → #7E63EE): на оригинале белый текст даёт 2.8–4.3:1, на затемнённом — 4.9–6.7:1.
+
+- **Градиенты дуги шкалы:** ok — лаванда → розовый (`gauge-ok-from` #957CF6 → `gauge-ok-to` #F28CC0), warning — жёлтый → оранжевый (`gauge-warning-from` #FED64D → `gauge-warning-to` #F5A524), danger — сплошной коралл `level-danger`. Градиент идёт вдоль дуги слева направо, как у Weight в образце.
 
 ### Правило цвета карточек метрик
 
@@ -310,7 +345,7 @@ components:
 Шрифты подключаются локально через npm, без запросов к Google Fonts; оба поддерживают кириллицу.
 
 - **Onest** (`@fontsource-variable/onest`, вариативный 100–900) — весь интерфейс: заголовки, текст, кнопки, числа. Геометрический гротеск, близкий к шрифту образца, но с кириллицей.
-- **Rubik ExtraBold Italic** (`@fontsource/rubik`, начертание 800 italic, подмножества latin + cyrillic) — только дисплейный заголовок `display` в пустом состоянии, как «Got a Recipe That Rocks?» в образце. Курсив задаётся в CSS (`font-style: italic`), в токенах спецификации его нет.
+- **Rubik ExtraBold Italic** (`@fontsource/rubik`, начертание 800 italic, подмножества latin + cyrillic) — только дисплейные заголовки: `display` в пустом состоянии и `display-sm` в промо-карточке, как «Got a Recipe That Rocks?» в образце. Курсив задаётся в CSS (`font-style: italic`), в токенах спецификации его нет.
 - Числа счётчиков и графика — табличные цифры (`tnum`), чтобы не прыгали при +1.
 - На одном экране — не больше трёх начертаний Onest: 400, 600, 700.
 
@@ -326,6 +361,7 @@ components:
 | `label-md` 13/600 | плашки уровня и статуса |
 | `caption` 12/400 | дни недели и числа над столбцами графика (сегодня — 700) |
 | `display` 32/800 italic | «KPI не назначены» в пустом состоянии |
+| `display-sm` 26/800 italic | заголовок промо-карточки «Перевыполняете план по безделью?» |
 
 ## Layout
 
@@ -333,11 +369,11 @@ components:
 
 **Порядок блоков** (по PRD): шапка → «KPI на сегодня» → Weekly report → подвал со ссылкой «Сбросить данные».
 
-- **От 1024 px — две колонки**, как в образце: слева секция «KPI на сегодня» (заголовок с кнопкой «+ Новая метрика» и сетка карточек), справа колонка шириной 360 px с Weekly report. Расстояние между колонками — 24 px. Колонки выровнены по верху; график не «прилипает» при прокрутке.
-- **До 1024 px — одна колонка:** Weekly report под сеткой карточек на всю ширину.
+- **От 1024 px — две колонки**, как в образце: слева секция «KPI на сегодня» (заголовок с кнопкой «+ Новая метрика» и сетка карточек), справа колонка шириной 360 px: Weekly report, под ним промо-карточка (промежуток 20 px), над правым верхним краем Weekly report выглядывает ленивец. Расстояние между колонками — 24 px. Колонки выровнены по верху; правая колонка не «прилипает» при прокрутке.
+- **До 1024 px — одна колонка:** Weekly report и промо-карточка под сеткой карточек на всю ширину; ленивец скрыт (иначе он наезжает на карточки над графиком).
 - **Шапка** — на фоне страницы, без карточки (как приветствие в образце): слева заголовок с 🥱 и подзаголовок, справа дата; ниже строка «Сегодня: N действий · Status: [плашка]».
-- **Сетка карточек:** `repeat(auto-fill, minmax(230px, 1fr))`, промежуток 20 px. Внутренний отступ карточки — 20 px.
-- **Карточка метрики сверху вниз:** название (слева) и × (справа) → полукруглая шкала по центру → плашка `XX% Used` под шкалой по центру → «8 / 10» → кнопки −1 и +1 на всю ширину, по 50%.
+- **Сетка карточек:** `repeat(auto-fill, minmax(230px, 1fr))`, промежуток 20 px. Карточка компактная: внутренний отступ 16 px, промежуток между блоками 12 px.
+- **Карточка метрики сверху вниз:** иконка-эмодзи в белом круге 40 px, название и × (справа) → полукруглая шкала по центру → плашка `XX% Used` под шкалой по центру → «8 / 10» → кнопки −1 и +1 на всю ширину, по 50%.
 - **Подвал** — тонкая линия `border` и ссылка «Сбросить данные» под всеми колонками.
 
 ## Elevation & Depth
@@ -364,10 +400,10 @@ components:
 
 Компоненты — shadcn/ui (стиль new-york) с токенами из этого файла. Цвета задаются CSS-переменными в `src/index.css`.
 
-- **Полукруглая шкала (`gauge`)** — свой SVG-компонент, как Weight / Calories в образце: дуга 180°, 160 × 88 px, толщина 14 px, скруглённые концы. Трек `gauge-track`, заполнение — цвет уровня; заливка от 0 до 100% (при превышении дуга полная и коралловая). Плашка `XX% Used` — под шкалой по центру. Доступность: `role="progressbar"`, `aria-valuenow` / `aria-valuemin` / `aria-valuemax`, `aria-label` с названием метрики. Анимация заполнения — 200 мс, отключается при `prefers-reduced-motion`.
+- **Полукруглая шкала (`gauge`)** — свой SVG-компонент, как Weight / Calories в образце: дуга 180°, 140 × 77 px, толщина 12 px, скруглённые концы. Трек `gauge-track`, заполнение — градиент уровня (ok, warning) или сплошной коралл (danger); заливка от 0 до 100% (при превышении дуга полная и коралловая). При 0 в начале дуги — цветная точка 12 px цвета начала градиента ok, чтобы шкала не выглядела пустой. Плашка `XX% Used` — под шкалой по центру. Доступность: `role="progressbar"`, `aria-valuenow` / `aria-valuemin` / `aria-valuemax`, `aria-label` с названием метрики. Анимация заполнения — 200 мс, отключается при `prefers-reduced-motion`.
 - **Кнопки:**
   - `button-increment` (+1) — графитовая пилюля, высота 44;
-  - `button-decrement` (−1) — белая пилюля; неактивная при 0 — прозрачность 40%;
+  - `button-decrement` (−1) — белая пилюля с рамкой 1 px `border`; неактивная при 0 — прозрачность 60% (остальные кнопки — 40%);
   - `button-primary` («+ Новая метрика», «Утвердить», «Назначить первый KPI») — жёлтая пилюля;
   - `button-destructive` («Ликвидировать», «Сбросить») — красная пилюля;
   - `button-secondary` («Отмена») — белая с рамкой `border`;
@@ -381,6 +417,9 @@ components:
 - **Фокус:** у всех интерактивных элементов кольцо 3 px `primary` с прозрачностью 40% и отступом 2 px; не убирать.
 - **Иконки:** lucide, контурные, 20 px, цвет `on-surface-muted`.
 - **3D-эмодзи:** `<img alt="" aria-hidden="true">` из `public/emoji/`; 🥱 40 px в шапке справа от заголовка, 😴 96 px в пустом состоянии.
+- **Иконка метрики (`metric-icon`):** белый круг 40 px слева от названия, внутри эмодзи 24 px. Стартовые метрики: «Открыла холодильник» — 🧊, «Вздохнула» — 😮‍💨, «Посмотрела в стену» — 🧱, «Ещё 5 минут» — ⏰, «Проверила телефон без причины» — 📱; свои метрики — 📌. Иконка выбирается по `id` метрики, в данных не хранится.
+- **Маскот (`mascot`):** ленивец 🦥 140 px выглядывает из-за правого верхнего края Weekly report (нижняя часть скрыта за карточкой). Только от 1024 px, только декор: `aria-hidden`, не перехватывает клики (`pointer-events: none`).
+- **Промо-карточка (`promo-card`):** под Weekly report, градиент `hero-from` → `hero-to`, заголовок «Перевыполняете план по безделью?» шрифтом `display-sm` (белый, курсив), подпись «Отдел KPI гордится вами» белым 90%. Без кнопок и ссылок — декор, не функция.
 
 ## Do's and Don'ts
 
@@ -392,9 +431,10 @@ components:
 - **Do:** сохранять тексты и корпоративные английские вставки из PRD.
 - **Don't:** переносить из образца поиск, расписание, список покупок, карточку рецепта, меню разделов, приветствие с аватаром, уведомления.
 - **Don't:** заливать фиолетовым всю страницу — это фон презентации образца, а не приложения.
-- **Don't:** использовать градиенты где-либо, кроме пустого состояния.
+- **Don't:** использовать градиенты где-либо, кроме пустого состояния, промо-карточки и дуги шкалы.
 - **Don't:** давать карточкам тени, наклон или «парение»; тень — только у окон.
 - **Don't:** использовать `#8C8C8C` для текста и белый текст на `#957CF6` — оба не проходят AA.
 - **Don't:** придавать смысл пастели плиток (голубая ≠ «хорошо», розовая ≠ «плохо»).
-- **Don't:** ставить эмодзи внутрь кнопок и использовать их как единственный носитель смысла; не больше двух эмодзи на экране.
+- **Do:** эмодзи — только иконки метрик (в белом круге), маскот-ленивец, 🥱 в шапке и 😴 в пустом состоянии; всегда `aria-hidden="true"` и `alt=""`.
+- **Don't:** ставить эмодзи внутрь кнопок, в текст и плашки, использовать их как единственный носитель смысла; не добавлять новые эмодзи-украшения сверх перечисленных.
 - **Don't:** смешивать прямые и скруглённые углы, добавлять тёмную тему и новые chart-библиотеки без согласования.

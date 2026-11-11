@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import UsageBadge, { usageText } from './UsageBadge.jsx';
 import UsageGauge from './UsageGauge.jsx';
 import { getUsage } from '../usage.js';
+import { metricIconSrc } from '../metricIcons.js';
 
 // DESIGN.md → «Правило цвета карточек метрик»: пастель по кругу по позиции метрики;
 // пастель ничего не означает. Over budget перекрашивает карточку целиком (фон + рамка 2 px).
@@ -17,20 +18,23 @@ export default function MetricCard({ metric, index, count, onIncrement, onDecrem
   return (
     <Card
       className={cn(
-        'gap-4 border-2 p-5',
+        'gap-3 border-2 p-4',
         isOver ? 'border-level-danger bg-tile-danger' : cn('border-transparent', TILE_CLASS[index % 4]),
       )}
     >
-      <div className="flex items-start justify-between gap-2">
-        {/* Две строки под название: шкалы в одном ряду стоят на одной высоте. */}
-        <h3 className="min-h-[2lh] min-w-0 pt-0.5 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
+      <div className="flex items-center gap-3">
+        {/* metric-icon: белый круг 40 px, эмодзи 24 px — только декор. */}
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card" aria-hidden="true">
+          <img src={metricIconSrc(metric.id)} alt="" width={24} height={24} className="size-6" />
+        </span>
+        <h3 className="min-w-0 flex-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
           {metric.name}
         </h3>
-        {/* Зона нажатия 40×40, отрицательные отступы сохраняют визуальное положение «×». */}
+        {/* Зона нажатия 40×40, отрицательный отступ выравнивает «×» по краю карточки. */}
         <Button
           variant="ghost"
           size="icon"
-          className="-mt-2.5 -mr-2.5"
+          className="-mr-2 self-start"
           onClick={onDelete}
           aria-label={`Удалить KPI „${metric.name}“`}
           title="Ликвидировать KPI"
@@ -39,7 +43,7 @@ export default function MetricCard({ metric, index, count, onIncrement, onDecrem
         </Button>
       </div>
 
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-1.5">
         <UsageGauge
           value={usage.fill}
           level={usage.level}
