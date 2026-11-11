@@ -213,7 +213,8 @@ export default function App() {
           <div className="relative z-10">
             <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
           </div>
-          <PromoCard />
+          {/* Без метрик промо «Перевыполняете план?» противоречит «KPI не назначены» — скрываем. */}
+          {hasMetrics && <PromoCard />}
         </aside>
       </main>
 
