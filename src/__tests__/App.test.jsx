@@ -46,7 +46,7 @@ describe('KPI бездельника — ключевые сценарии UI', 
     expect(screen.getByText('80% Used')).toBeInTheDocument();
 
     // Отключаем амнистию обратно -> базовый лимит 3 на месте
-    await user.click(screen.getByRole('button', { name: /Отключить погодную амнистию/i }));
+    await user.click(screen.getByRole('button', { name: /Отключить амнистию/i }));
     expect(screen.getByText('Over budget · 134%')).toBeInTheDocument();
 
     // 4. Добавление новой метрики + проверка валидации дубля и некорректного лимита

@@ -58,11 +58,11 @@ export default function MetricCard({
         <h3 className="min-w-0 flex-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
           {metric.name}
         </h3>
-        <div className="-mr-2 flex shrink-0 items-start">
+        <div className="-mr-1.5 flex shrink-0 items-start gap-0.5 self-start">
           {onEdit && (
             <Button
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               onClick={onEdit}
               aria-label={`Редактировать KPI „${metric.name}“`}
               title="Редактировать KPI"
@@ -70,15 +70,14 @@ export default function MetricCard({
               <Pencil className="size-4" />
             </Button>
           )}
-          {/* Зона нажатия 40×40, отрицательный отступ выравнивает «×» по краю карточки. */}
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             onClick={onDelete}
             aria-label={`Удалить KPI „${metric.name}“`}
             title="Ликвидировать KPI"
           >
-            <X />
+            <X className="size-4" />
           </Button>
         </div>
       </div>
