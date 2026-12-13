@@ -190,7 +190,10 @@
 | DESIGN.md и стиль по references/ref-00-flavorfit.png | ✅ Готово (ждёт ручной проверки) — [DESIGN.md](DESIGN.md); применение: [plans/2026-11-11-primenenie-design.md](plans/2026-11-11-primenenie-design.md); оживление: [plans/2026-11-11-ozhivlenie-interfeysa.md](plans/2026-11-11-ozhivlenie-interfeysa.md) |
 | Хранение данных и mock-авторизация | ✅ Готово (ждёт ручной проверки) — план: [plans/2026-11-22-mock-vhod-i-dannye.md](plans/2026-11-22-mock-vhod-i-dannye.md); схема данных: [ARCHITECTURE.md](ARCHITECTURE.md) |
 
-| Стиль по референсам (`references/`) | ✅ Готово (ждёт ручной проверки) — план: [plans/2026-11-22-stil-po-referensam.md](plans/2026-11-22-stil-po-referensam.md); скриншоты: `screenshots/` |
+| Стиль по референсам (`references/`) | ✅ Готово — план: [plans/2026-11-22-stil-po-referensam.md](plans/2026-11-22-stil-po-referensam.md); скриншоты: `screenshots/` |
+| ИДЗ2: Погодная амнистия (Open-Meteo), редактирование KPI, синхронизация вкладок | ✅ Готово |
+| ИДЗ2: Аудит безопасности и исправления | ✅ Готово — отчёт: [SECURITY_AUDIT.md](SECURITY_AUDIT.md) |
+| ИДЗ2: Автотесты (Vitest + RTL), Playwright smoke и CI/CD (GitHub Actions + Pages) | ✅ Готово — workflow: [.github/workflows/ci-deploy.yml](.github/workflows/ci-deploy.yml) |
 
 _Таблица обновляется после завершения каждого этапа._
 
@@ -292,3 +295,12 @@ _Таблица обновляется после завершения кажд�
 **2026-11-22 — Живой интерфейс.** Только отображение, без новых зависимостей (CSS-анимации в `src/index.css`, правило движения — DESIGN.md → Do's): карточки метрик и плитки при наведении поднимаются на 2 px с мягкой тенью; кнопки и вкладки входа при нажатии сжимаются до 0.96; число «текущее / лимит» подпрыгивает после ±1, дуга шкалы меняется за 300 мс; переход в Over budget — однократное покачивание карточки; новая карточка появляется fade + scale (стартовые — без анимации); ленивец в hero и на экране входа медленно качается на ветке (±3°, 3,5 с). Всё гасится при `prefers-reduced-motion` (глобальное правило + `motion-safe:` у подъёма и нажатия). Проверено в браузере: при загрузке анимаций карточек нет, bump и shake срабатывают и снимаются, новая карточка появляется с анимацией, ленивцы качаются; `npm run build` без ошибок.
 
 **2026-11-22 — Фильтры по уровню расхода.** Над сеткой карточек — пилюли «Все / В норме / At risk / Over budget» с числом карточек (как в ref-02 и ref-04); фильтр только для отображения, не сохраняется; пустой фильтр — «Здесь пока никого. Отдел доволен.»; при смене фильтра карточки появляются fade + scale. Код: `LevelFilter.jsx`, `App.jsx`. Обновлены PRD п. 3 и DESIGN.md (`level-filter`).
+
+**2026-12-13 — ИДЗ2: Публикация, тесты, аудит безопасности и доп. функции.**
+- **Дополнительные функции (сверх ИДЗ1):**
+  - Внешний API погоды **Open-Meteo** (`src/weather.js`, `WeatherAmnestyCard.jsx`): блок «Погодная амнистия» с выбором города, показом актуальной погоды и возможностью включить модификатор **+50% к дневным лимитам** при осадках, морозе или пасмурности (не изменяя базовые лимиты в хранилище).
+  - **Редактирование существующих KPI** (название и лимит через кнопку редактирования на карточке с сохранением истории).
+  - **Синхронизация между вкладками браузера** (`window.storage` для сессии и данных пользователя).
+  - Поддержка подпапки GitHub Pages (`src/assets.js` + `VITE_BASE_PATH`).
+- **Аудит безопасности ([SECURITY_AUDIT.md](SECURITY_AUDIT.md)):** переход на PBKDF2-HMAC-SHA256 с 16-байтной солью (100 000 итераций) + прозрачная миграция старых SHA-256, единая ошибка при входе (защита от account enumeration) + throttling после 5 неудачных попыток, строгая санитизация `localStorage` от prototype pollution и битых данных, `crypto.randomUUID()` для ID, строгий production CSP (`script-src 'self'`) и `referrer="no-referrer"`.
+- **Тесты и CI/CD:** unit- и компонентные тесты (Vitest + React Testing Library), Playwright smoke-тест (`e2e/smoke.spec.js`), автоматический пайплайн GitHub Actions ([.github/workflows/ci-deploy.yml](.github/workflows/ci-deploy.yml)): `npm audit` + `npm test` + `npm run build` → `deploy` в GitHub Pages → post-deploy `smoke` в Playwright по публичному HTTPS-адресу. Добавлены `README.md` и `.env.example`.
