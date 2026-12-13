@@ -1,8 +1,9 @@
 // Слой данных. Весь доступ к localStorage — только здесь (см. ARCHITECTURE.md).
 // Ключи:
-//   kpi-bezdelnika:users          — список пользователей (mock-вход)
+//   kpi-bezdelnika:users          — список пользователей
 //   kpi-bezdelnika:session        — id вошедшего пользователя
 //   kpi-bezdelnika:v1:<userId>    — метрики и счётчики пользователя
+//   kpi-bezdelnika:weather        — выбранный город и флаг погодной амнистии
 //   kpi-bezdelnika:v1             — старый формат (до входа), переносится первому вошедшему и удаляется
 import { dateKey, lastNDays } from './dates.js';
 
@@ -10,6 +11,14 @@ const LEGACY_STATE_KEY = 'kpi-bezdelnika:v1';
 const USERS_KEY = 'kpi-bezdelnika:users';
 export const SESSION_KEY = 'kpi-bezdelnika:session';
 const WEATHER_PREFS_KEY = 'kpi-bezdelnika:weather';
+
+const MAX_METRICS = 100;
+const MAX_LIMIT = 999;
+const MAX_NAME_LENGTH = 60;
+const MAX_COUNT = 999_999;
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+const ALLOWED_CITY_IDS = new Set(['moscow', 'spb', 'kazan', 'ekb', 'sochi']);
 
 export const getStateKey = (userId) => `${LEGACY_STATE_KEY}:${userId}`;
 const stateKey = getStateKey;
@@ -41,27 +50,69 @@ export function createDemoState(today = new Date()) {
 }
 
 export function createMetricId() {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj?.randomUUID) {
+    return `m-${cryptoObj.randomUUID()}`;
+  }
   return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function isValidState(state) {
-  return (
-    state !== null &&
-    typeof state === 'object' &&
-    state.version === 1 &&
-    Array.isArray(state.metrics) &&
-    state.metrics.every(
-      (m) =>
-        m &&
-        typeof m.id === 'string' &&
-        typeof m.name === 'string' &&
-        Number.isInteger(m.limit) &&
-        m.limit >= 1,
-    ) &&
-    state.counts !== null &&
-    typeof state.counts === 'object' &&
-    !Array.isArray(state.counts)
-  );
+function isSafeKey(key) {
+  return typeof key === 'string' && key.length > 0 && !FORBIDDEN_KEYS.has(key);
+}
+
+// Санитизация состояния из localStorage: защита от битых значений, переполнения и prototype pollution.
+export function sanitizeState(raw) {
+  if (
+    raw === null ||
+    typeof raw !== 'object' ||
+    Array.isArray(raw) ||
+    raw.version !== 1 ||
+    !Array.isArray(raw.metrics) ||
+    raw.counts === null ||
+    typeof raw.counts !== 'object' ||
+    Array.isArray(raw.counts)
+  ) {
+    return null;
+  }
+
+  const metrics = [];
+  const seenIds = new Set();
+  for (const m of raw.metrics) {
+    if (metrics.length >= MAX_METRICS) break;
+    if (
+      !m ||
+      typeof m !== 'object' ||
+      !isSafeKey(m.id) ||
+      seenIds.has(m.id) ||
+      typeof m.name !== 'string' ||
+      !Number.isInteger(m.limit) ||
+      m.limit < 1 ||
+      m.limit > MAX_LIMIT
+    ) {
+      return null;
+    }
+    const cleanName = m.name.trim().replace(/\s+/g, ' ').slice(0, MAX_NAME_LENGTH);
+    if (!cleanName) return null;
+    seenIds.add(m.id);
+    metrics.push({ id: m.id, name: cleanName, limit: m.limit });
+  }
+
+  const counts = {};
+  for (const [day, rawDayCounts] of Object.entries(raw.counts)) {
+    if (!DATE_KEY_RE.test(day) || !isSafeKey(day)) continue;
+    if (!rawDayCounts || typeof rawDayCounts !== 'object' || Array.isArray(rawDayCounts)) continue;
+    const cleanDayCounts = {};
+    for (const [metricId, value] of Object.entries(rawDayCounts)) {
+      if (!isSafeKey(metricId)) continue;
+      if (Number.isInteger(value) && value >= 0 && value <= MAX_COUNT) {
+        cleanDayCounts[metricId] = value;
+      }
+    }
+    counts[day] = cleanDayCounts;
+  }
+
+  return { version: 1, metrics, counts };
 }
 
 // Обёртки: localStorage может быть недоступен (приватный режим, переполнение) — тогда работаем в памяти.
@@ -94,15 +145,16 @@ function removeKey(key) {
 
 // Нет данных или они повреждены — стартовые метрики + демо-история (и сразу сохраняем их).
 export function loadState(userId) {
-  const parsed = readJson(stateKey(userId));
-  if (isValidState(parsed)) return parsed;
+  const sanitized = sanitizeState(readJson(stateKey(userId)));
+  if (sanitized) return sanitized;
   const fresh = createDemoState();
   writeJson(stateKey(userId), fresh);
   return fresh;
 }
 
 export function saveState(userId, state) {
-  writeJson(stateKey(userId), state);
+  const sanitized = sanitizeState(state);
+  if (sanitized) writeJson(stateKey(userId), sanitized);
 }
 
 // Данные под старым ключом без userId переходят первому вошедшему пользователю: копируются
@@ -110,40 +162,57 @@ export function saveState(userId, state) {
 export function migrateLegacyState(userId) {
   const legacy = readJson(LEGACY_STATE_KEY);
   if (legacy === null) return;
-  if (isValidState(legacy) && !isValidState(readJson(stateKey(userId)))) {
-    writeJson(stateKey(userId), legacy);
+  const cleanLegacy = sanitizeState(legacy);
+  const existing = sanitizeState(readJson(stateKey(userId)));
+  if (cleanLegacy && !existing) {
+    writeJson(stateKey(userId), cleanLegacy);
   }
   removeKey(LEGACY_STATE_KEY);
 }
 
 // ---------- Пользователи и сессия (используются из src/auth.js) ----------
 
-function isValidUser(user) {
-  return (
-    user !== null &&
-    typeof user === 'object' &&
-    typeof user.id === 'string' &&
-    typeof user.name === 'string' &&
-    typeof user.email === 'string' &&
-    typeof user.passwordHash === 'string'
-  );
+function sanitizeUser(user) {
+  if (
+    user === null ||
+    typeof user !== 'object' ||
+    !isSafeKey(user.id) ||
+    typeof user.name !== 'string' ||
+    typeof user.email !== 'string' ||
+    typeof user.passwordHash !== 'string'
+  ) {
+    return null;
+  }
+  const cleanName = user.name.trim().slice(0, 40);
+  const cleanEmail = user.email.trim().toLowerCase().slice(0, 100);
+  if (!cleanName || !cleanEmail) return null;
+  return {
+    id: user.id,
+    name: cleanName,
+    email: cleanEmail,
+    passwordHash: user.passwordHash,
+    createdAt: typeof user.createdAt === 'string' ? user.createdAt : '',
+  };
 }
 
 export function loadUsers() {
   const users = readJson(USERS_KEY);
-  return Array.isArray(users) ? users.filter(isValidUser) : [];
+  if (!Array.isArray(users)) return [];
+  return users.map(sanitizeUser).filter(Boolean);
 }
 
 export function saveUsers(users) {
-  writeJson(USERS_KEY, users);
+  const clean = Array.isArray(users) ? users.map(sanitizeUser).filter(Boolean) : [];
+  writeJson(USERS_KEY, clean);
 }
 
 export function loadSession() {
   const session = readJson(SESSION_KEY);
-  return session && typeof session.userId === 'string' ? session : null;
+  return session && isSafeKey(session.userId) ? { userId: session.userId, createdAt: session.createdAt } : null;
 }
 
 export function saveSession(userId) {
+  if (!isSafeKey(userId)) return;
   writeJson(SESSION_KEY, { userId, createdAt: new Date().toISOString() });
 }
 
@@ -159,14 +228,14 @@ export function loadWeatherPrefs() {
     return { cityId: 'moscow', amnestyEnabled: false };
   }
   return {
-    cityId: typeof prefs.cityId === 'string' ? prefs.cityId : 'moscow',
+    cityId: ALLOWED_CITY_IDS.has(prefs.cityId) ? prefs.cityId : 'moscow',
     amnestyEnabled: Boolean(prefs.amnestyEnabled),
   };
 }
 
 export function saveWeatherPrefs(prefs) {
   writeJson(WEATHER_PREFS_KEY, {
-    cityId: typeof prefs.cityId === 'string' ? prefs.cityId : 'moscow',
-    amnestyEnabled: Boolean(prefs.amnestyEnabled),
+    cityId: ALLOWED_CITY_IDS.has(prefs?.cityId) ? prefs.cityId : 'moscow',
+    amnestyEnabled: Boolean(prefs?.amnestyEnabled),
   });
 }
