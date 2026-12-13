@@ -55,7 +55,7 @@ export default function UsageGauge({ value, level, label, valueText, className }
             d={ARC}
             fill="none"
             stroke={stroke}
-            className="transition-[stroke-dashoffset] duration-200 ease-out"
+            className="transition-[stroke-dashoffset] duration-300 ease-out"
             strokeWidth={STROKE}
             strokeLinecap="round"
             pathLength={100}

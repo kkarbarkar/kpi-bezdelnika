@@ -75,14 +75,50 @@
 
   /* Окна */
   --overlay: rgb(31 33 35 / 0.45);
+
+  /* Стиль по референсам (2026-11-22): лавандовый фон страницы, белый контейнер, hero лаванда → розовый */
+  --page: #e4def8;
+  --shell: #ffffff;
+  --hero-pink: #b44a94;
+  --medal-gold: #fed64d;
+  --medal-silver: #e2e2ea;
+  --medal-bronze: #f4c7a6;
 }
 
 @theme inline {
   --radius-field: 12px;
   --radius-tile: 20px;
   --radius-card: 28px;
+  --radius-shell: 32px;
 
   --shadow-dialog: 0 24px 48px -12px rgb(31 33 35 / 0.18);
+  --shadow-hover: 0 12px 24px -12px rgb(31 33 35 / 0.22);
+
+  /* Движение (DESIGN.md → Do's): короткий отклик на действие; при prefers-reduced-motion гасится глобальным правилом. */
+  --animate-bump: kpi-bump 200ms ease-out;
+  --animate-shake: kpi-shake 300ms ease-in-out;
+  --animate-appear: kpi-appear 200ms ease-out;
+  --animate-sway: kpi-sway 3.5s ease-in-out infinite alternate;
+
+  @keyframes kpi-bump {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.22); }
+  }
+  @keyframes kpi-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-4px) rotate(-1deg); }
+    40% { transform: translateX(4px) rotate(1deg); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+  @keyframes kpi-appear {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes kpi-sway {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+  }
 
   --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Rubik", "Onest Variable", system-ui, sans-serif;
@@ -135,6 +171,12 @@
   --color-hero-from: var(--hero-from);
   --color-hero-to: var(--hero-to);
   --color-overlay: var(--overlay);
+  --color-page: var(--page);
+  --color-shell: var(--shell);
+  --color-hero-pink: var(--hero-pink);
+  --color-medal-gold: var(--medal-gold);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-bronze: var(--medal-bronze);
 }
 
 @layer base {
@@ -142,7 +184,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-page text-foreground font-sans antialiased;
   }
 }
 

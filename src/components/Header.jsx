@@ -1,72 +1,56 @@
-import { Badge } from '@/components/ui/badge';
+import { LogOut } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { formatLongDate } from '../dates.js';
-import { LEVEL_ORDER, getUsage, pluralize } from '../usage.js';
 
-const STATUS_LABELS = {
-  ok: 'On track',
-  warning: 'At risk',
-  danger: 'Over budget',
-};
-
-// Статус дня — по худшей метрике: хотя бы одна сверх лимита → Over budget,
-// хотя бы одна на 80–100% → At risk, иначе On track.
-function getDayStatus(metrics, todayCounts) {
-  let worst = 'ok';
-  for (const metric of metrics) {
-    const { level } = getUsage(todayCounts[metric.id] ?? 0, metric.limit);
-    if (LEVEL_ORDER.indexOf(level) > LEVEL_ORDER.indexOf(worst)) worst = level;
-  }
-  return { label: STATUS_LABELS[worst], level: worst };
+// Блок пользователя (DESIGN.md → user-block): кружок с первой буквой имени, имя, «Выйти».
+function UserBlock({ user, onLogout }) {
+  const initial = user.name.trim().charAt(0).toLocaleUpperCase('ru') || '?';
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-level-ok-soft text-base font-semibold text-on-level-ok-soft"
+      >
+        {initial}
+      </span>
+      <span className="max-w-[12rem] truncate text-[15px] font-semibold" title={user.email}>
+        {user.name}
+      </span>
+      <Button variant="outline" size="sm" onClick={onLogout}>
+        <LogOut aria-hidden="true" className="size-4" />
+        Выйти
+      </Button>
+    </div>
+  );
 }
 
-// Шапка — на фоне страницы, без карточки (DESIGN.md → Layout).
-export default function Header({ metrics, todayCounts }) {
-  const total = metrics.reduce((sum, m) => sum + (todayCounts[m.id] ?? 0), 0);
-  // Без метрик статуса дня нет — показываем только количество действий.
-  const status = metrics.length > 0 ? getDayStatus(metrics, todayCounts) : null;
-
+// Шапка внутри белого контейнера (DESIGN.md → Layout): слева название с 🥱, справа дата и блок пользователя
+// (как «Hello Len» в ref-02 и профиль в ref-05). Итог дня и статус — в hero-карточке.
+export default function Header({ user, onLogout }) {
   return (
-    <header className="mb-8 flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] sm:text-[32px]">
-              KPI бездельника
-            </h1>
-            <img
-              src="/emoji/yawning_face_3d.png"
-              alt=""
-              aria-hidden="true"
-              width={40}
-              height={40}
-              className="size-10"
-            />
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Отчётность по ключевым показателям безделья
-          </p>
+    <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div>
+        <div className="flex items-center gap-3">
+          <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] sm:text-[32px]">
+            KPI бездельника
+          </h1>
+          <img
+            src="/emoji/yawning_face_3d.png"
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            className="size-10"
+          />
         </div>
-        <div className="flex items-center gap-3 pt-2">
-          <span className="text-sm text-muted-foreground">{formatLongDate()}</span>
-          {/* Место под блок пользователя: появится вместе с авторизацией (не в v1). */}
-          <div className="header__user" />
-        </div>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Отчётность по ключевым показателям безделья
+        </p>
       </div>
-      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-base">
-        Сегодня:{' '}
-        <strong className="tabular-nums">
-          {total} {pluralize(total, ['действие', 'действия', 'действий'])}
-        </strong>
-        {status && (
-          <>
-            {' '}
-            <span aria-hidden="true">·</span> Status:{' '}
-            <Badge variant={status.level} className="px-3 py-1.5">
-              {status.label}
-            </Badge>
-          </>
-        )}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+        <span className="text-sm text-muted-foreground">{formatLongDate()}</span>
+        <UserBlock user={user} onLogout={onLogout} />
+      </div>
     </header>
   );
 }

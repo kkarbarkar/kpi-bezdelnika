@@ -16,7 +16,14 @@ import AddMetricModal from './components/AddMetricModal.jsx';
 import ConfirmModal from './components/ConfirmModal.jsx';
 import WeeklyChart from './components/WeeklyChart.jsx';
 import PromoCard from './components/PromoCard.jsx';
-import MascotSloth from './components/MascotSloth.jsx';
+import HeroCard from './components/HeroCard.jsx';
+import StatTiles from './components/StatTiles.jsx';
+import Leaderboard from './components/Leaderboard.jsx';
+import { countOverBudget, getDayStatus, getTodayTotal, getWeeklyByMetric } from './summary.js';
+import LoginScreen from './components/LoginScreen.jsx';
+import LevelFilter from './components/LevelFilter.jsx';
+import { getUsage } from './usage.js';
+import { getCurrentUser, logout } from './auth.js';
 
 function setCount(state, day, metricId, value) {
   const dayCounts = state.counts[day] ?? {};
@@ -60,8 +67,33 @@ function reducer(state, action) {
   }
 }
 
+// Корень: нет сессии — экран входа, есть — дашборд этого пользователя.
+// key={user.id}: при смене пользователя дашборд монтируется заново со своими данными.
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, loadState);
+  const [user, setUser] = useState(getCurrentUser);
+
+  if (!user) return <LoginScreen onSignedIn={setUser} />;
+
+  return (
+    <Dashboard
+      key={user.id}
+      user={user}
+      onLogout={() => {
+        logout();
+        setUser(null);
+      }}
+    />
+  );
+}
+
+function Dashboard({ user, onLogout }) {
+  const [state, dispatch] = useReducer(reducer, user.id, loadState);
+  // Карточки, которые были при открытии дашборда, появляются без анимации; новые — fade + scale.
+  const initialMetricIds = useRef(new Set(state.metrics.map((m) => m.id)));
+  // Фильтр по уровню расхода — только отображение, не сохраняется. После первой смены фильтра
+  // карточки появляются с fade + scale (сетка перемонтируется по key).
+  const [levelFilter, setLevelFilter] = useState('all');
+  const [filterTouched, setFilterTouched] = useState(false);
   const [isModalOpen, setModalOpen] = useState(false);
   // Что ждёт подтверждения: { kind: 'delete', metric } или { kind: 'reset' }.
   const [confirmRequest, setConfirmRequest] = useState(null);
@@ -75,10 +107,21 @@ export default function App() {
   const [today, setToday] = useState(() => dateKey());
   const todayCounts = state.counts[today] ?? {};
   const hasMetrics = state.metrics.length > 0;
+  const todayTotal = getTodayTotal(state.metrics, todayCounts);
+  const weekly = getWeeklyByMetric(state.metrics, state.counts);
+  const weekTotal = weekly.reduce((sum, row) => sum + row.total, 0);
+  const cards = state.metrics.map((metric, index) => {
+    const count = todayCounts[metric.id] ?? 0;
+    return { metric, index, count, level: getUsage(count, metric.limit).level };
+  });
+  const filterCounts = { all: cards.length, ok: 0, warning: 0, danger: 0 };
+  for (const card of cards) filterCounts[card.level] += 1;
+  const visibleCards =
+    levelFilter === 'all' ? cards : cards.filter((card) => card.level === levelFilter);
 
   useEffect(() => {
-    saveState(state);
-  }, [state]);
+    saveState(user.id, state);
+  }, [user.id, state]);
 
   useEffect(() => {
     const syncDay = () => setToday(dateKey());
@@ -135,7 +178,21 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header metrics={state.metrics} todayCounts={todayCounts} />
+      <Header user={user} onLogout={onLogout} />
+
+      <HeroCard
+        name={user.name}
+        total={todayTotal}
+        status={getDayStatus(state.metrics, todayCounts)}
+      />
+
+      <div className="mt-5 mb-8">
+        <StatTiles
+          today={todayTotal}
+          over={countOverBudget(state.metrics, todayCounts)}
+          week={weekTotal}
+        />
+      </div>
 
       {/* От 1024 px — две колонки: карточки слева, Weekly report справа; уже — одна колонка. */}
       <main className="page-columns">
@@ -151,22 +208,39 @@ export default function App() {
             )}
           </div>
           {hasMetrics ? (
-            <div className="metrics-grid">
-              {state.metrics.map((metric, index) => (
-                <MetricCard
-                  key={metric.id}
-                  metric={metric}
-                  index={index}
-                  count={todayCounts[metric.id] ?? 0}
-                  onIncrement={() => changeCount('increment', metric.id)}
-                  onDecrement={() => changeCount('decrement', metric.id)}
-                  onDelete={(event) => {
-                    rememberOpener(event);
-                    setConfirmRequest({ kind: 'delete', metric });
-                  }}
-                />
-              ))}
-            </div>
+            <>
+              <LevelFilter
+                value={levelFilter}
+                counts={filterCounts}
+                onChange={(next) => {
+                  setLevelFilter(next);
+                  setFilterTouched(true);
+                }}
+              />
+              {visibleCards.length === 0 ? (
+                <p className="animate-appear rounded-card bg-background px-6 py-10 text-center text-muted-foreground">
+                  Здесь пока никого. Отдел доволен.
+                </p>
+              ) : (
+                <div className="metrics-grid" key={levelFilter}>
+                  {visibleCards.map(({ metric, index, count }) => (
+                    <MetricCard
+                      key={metric.id}
+                      metric={metric}
+                      index={index}
+                      appear={filterTouched || !initialMetricIds.current.has(metric.id)}
+                      count={count}
+                      onIncrement={() => changeCount('increment', metric.id)}
+                      onDecrement={() => changeCount('decrement', metric.id)}
+                      onDelete={(event) => {
+                        rememberOpener(event);
+                        setConfirmRequest({ kind: 'delete', metric });
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             // empty-hero (DESIGN.md): единственный градиент в интерфейсе.
             <Empty className="gap-5 rounded-card bg-linear-to-br from-hero-from to-hero-to p-10 text-white md:p-10">
@@ -207,12 +281,9 @@ export default function App() {
           )}
         </section>
 
-        <aside aria-label="Weekly report" className="relative flex flex-col gap-5">
-          <MascotSloth />
-          {/* z-10: карточка графика перекрывает нижнюю часть ленивца — он «выглядывает» из-за края. */}
-          <div className="relative z-10">
-            <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
-          </div>
+        <aside aria-label="Weekly report" className="flex flex-col gap-5">
+          <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
+          <Leaderboard weekly={weekly} />
           {/* Без метрик промо «Перевыполняете план?» противоречит «KPI не назначены» — скрываем. */}
           {hasMetrics && <PromoCard />}
         </aside>

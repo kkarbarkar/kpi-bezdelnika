@@ -6,8 +6,8 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      radius: ['field', 'tile', 'card'],
-      shadow: ['dialog'],
+      radius: ['field', 'tile', 'card', 'shell'],
+      shadow: ['dialog', 'hover'],
       font: ['display'],
     },
   },

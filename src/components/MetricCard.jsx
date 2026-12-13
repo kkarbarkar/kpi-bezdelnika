@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -11,16 +12,32 @@ import { metricIconSrc } from '../metricIcons.js';
 // пастель ничего не означает. Over budget перекрашивает карточку целиком (фон + рамка 2 px).
 const TILE_CLASS = ['bg-tile-blue', 'bg-tile-cream', 'bg-tile-green', 'bg-tile-pink'];
 
-export default function MetricCard({ metric, index, count, onIncrement, onDecrement, onDelete }) {
+export default function MetricCard({ metric, index, count, appear, onIncrement, onDecrement, onDelete }) {
   const usage = getUsage(count, metric.limit);
   const isOver = usage.level === 'danger';
+
+  // Только отображение (DESIGN.md → Do's, движение): после ±1 число подпрыгивает,
+  // в момент перехода в Over budget карточка один раз покачивается. Первая отрисовка — без анимации.
+  const prev = useRef({ count, isOver });
+  const [bumpKey, setBumpKey] = useState(0);
+  const [shaking, setShaking] = useState(false);
+  useEffect(() => {
+    if (prev.current.count !== count) setBumpKey((k) => k + 1);
+    if (isOver && !prev.current.isOver) setShaking(true);
+    prev.current = { count, isOver };
+  }, [count, isOver]);
 
   return (
     <Card
       className={cn(
-        'gap-3 border-2 p-4',
+        'gap-3 border-2 p-4 transition-[translate,box-shadow] duration-200 hover:shadow-hover motion-safe:hover:-translate-y-0.5',
+        appear && 'animate-appear',
+        shaking && 'animate-shake',
         isOver ? 'border-level-danger bg-tile-danger' : cn('border-transparent', TILE_CLASS[index % 4]),
       )}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setShaking(false);
+      }}
     >
       <div className="flex items-center gap-3">
         {/* metric-icon: белый круг 40 px, эмодзи 24 px — только декор. */}
@@ -54,7 +71,16 @@ export default function MetricCard({ metric, index, count, onIncrement, onDecrem
       </div>
 
       <p className="text-base text-muted-foreground tabular-nums">
-        <strong className="text-[28px] leading-none font-bold text-foreground">{count}</strong> /{' '}
+        <strong
+          key={bumpKey}
+          className={cn(
+            'inline-block text-[28px] leading-none font-bold text-foreground',
+            bumpKey > 0 && 'animate-bump',
+          )}
+        >
+          {count}
+        </strong>{' '}
+        /{' '}
         {metric.limit}
       </p>
 

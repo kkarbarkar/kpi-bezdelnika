@@ -1,8 +1,16 @@
-// Слой данных. Сейчас — localStorage; позже его можно заменить на API
-// (и ключ «на пользователя» `${STORAGE_KEY}:<userId>`) без переписывания компонентов.
+// Слой данных. Весь доступ к localStorage — только здесь (см. ARCHITECTURE.md).
+// Ключи:
+//   kpi-bezdelnika:users          — список пользователей (mock-вход)
+//   kpi-bezdelnika:session        — id вошедшего пользователя
+//   kpi-bezdelnika:v1:<userId>    — метрики и счётчики пользователя
+//   kpi-bezdelnika:v1             — старый формат (до входа), переносится первому вошедшему и удаляется
 import { dateKey, lastNDays } from './dates.js';
 
-const STORAGE_KEY = 'kpi-bezdelnika:v1';
+const LEGACY_STATE_KEY = 'kpi-bezdelnika:v1';
+const USERS_KEY = 'kpi-bezdelnika:users';
+const SESSION_KEY = 'kpi-bezdelnika:session';
+
+const stateKey = (userId) => `${LEGACY_STATE_KEY}:${userId}`;
 
 export const DEFAULT_METRICS = [
   { id: 'fridge', name: 'Открыла холодильник', limit: 10 },
@@ -54,24 +62,89 @@ function isValidState(state) {
   );
 }
 
-// Нет данных или они повреждены — стартовые метрики + демо-история.
-export function loadState() {
+// Обёртки: localStorage может быть недоступен (приватный режим, переполнение) — тогда работаем в памяти.
+function readJson(key) {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (isValidState(parsed)) return parsed;
-    }
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
   } catch {
-    // localStorage недоступен или JSON битый — работаем с демо-данными в памяти.
+    return null;
   }
-  return createDemoState();
 }
 
-export function saveState(state) {
+function writeJson(key, value) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Не удалось сохранить (приватный режим, переполнение) — приложение продолжает работать в памяти.
+    // Не удалось сохранить — приложение продолжает работать в памяти.
   }
+}
+
+function removeKey(key) {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Нечего делать: ключ останется.
+  }
+}
+
+// ---------- Метрики и счётчики пользователя ----------
+
+// Нет данных или они повреждены — стартовые метрики + демо-история (и сразу сохраняем их).
+export function loadState(userId) {
+  const parsed = readJson(stateKey(userId));
+  if (isValidState(parsed)) return parsed;
+  const fresh = createDemoState();
+  writeJson(stateKey(userId), fresh);
+  return fresh;
+}
+
+export function saveState(userId, state) {
+  writeJson(stateKey(userId), state);
+}
+
+// Данные под старым ключом без userId переходят первому вошедшему пользователю: копируются
+// в его ключ (если у него ещё нет своих данных), старый ключ удаляется.
+export function migrateLegacyState(userId) {
+  const legacy = readJson(LEGACY_STATE_KEY);
+  if (legacy === null) return;
+  if (isValidState(legacy) && !isValidState(readJson(stateKey(userId)))) {
+    writeJson(stateKey(userId), legacy);
+  }
+  removeKey(LEGACY_STATE_KEY);
+}
+
+// ---------- Пользователи и сессия (используются из src/auth.js) ----------
+
+function isValidUser(user) {
+  return (
+    user !== null &&
+    typeof user === 'object' &&
+    typeof user.id === 'string' &&
+    typeof user.name === 'string' &&
+    typeof user.email === 'string' &&
+    typeof user.passwordHash === 'string'
+  );
+}
+
+export function loadUsers() {
+  const users = readJson(USERS_KEY);
+  return Array.isArray(users) ? users.filter(isValidUser) : [];
+}
+
+export function saveUsers(users) {
+  writeJson(USERS_KEY, users);
+}
+
+export function loadSession() {
+  const session = readJson(SESSION_KEY);
+  return session && typeof session.userId === 'string' ? session : null;
+}
+
+export function saveSession(userId) {
+  writeJson(SESSION_KEY, { userId, createdAt: new Date().toISOString() });
+}
+
+export function clearSession() {
+  removeKey(SESSION_KEY);
 }
