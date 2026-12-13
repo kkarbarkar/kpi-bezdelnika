@@ -53,7 +53,7 @@ export default function WeatherAmnestyCard({
     <Card className="gap-4 bg-background p-6" aria-label="Погодная амнистия">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Погодная амнистия</h2>
-        {active && <Badge variant="warning">Лимиты +50%</Badge>}
+        {eligible && <Badge variant={active ? 'warning' : 'ok'}>+50% к лимиту</Badge>}
       </div>
 
       <div className="flex items-center justify-between gap-3">

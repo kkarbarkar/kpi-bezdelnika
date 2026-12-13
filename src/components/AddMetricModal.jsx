@@ -97,11 +97,6 @@ function MetricForm({ initialMetric, existingNames, amnestyActive, onSubmit, onC
           }}
         />
         {limitInvalid && <FieldError>{error.message}</FieldError>}
-        {amnestyActive && !limitInvalid && (
-          <p className="text-xs text-muted-foreground">
-            Сейчас включена погодная амнистия: базовый лимит сохранится, а на сегодня к нему прибавится +50%.
-          </p>
-        )}
       </Field>
 
       <DialogFooter>

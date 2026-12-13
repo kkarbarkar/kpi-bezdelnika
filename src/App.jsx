@@ -382,7 +382,7 @@ function Dashboard({ user, onLogout }) {
           )}
         </section>
 
-        <aside aria-label="Weekly report" className="flex flex-col gap-5">
+        <aside aria-label="Отчёт за неделю" className="flex flex-col gap-5">
           <WeatherAmnestyCard
             cityId={weatherPrefs.cityId}
             onCityChange={(cityId) => setWeatherPrefs((prev) => ({ ...prev, cityId }))}
@@ -442,7 +442,7 @@ function Dashboard({ user, onLogout }) {
       <ConfirmModal
         open={confirmRequest?.kind === 'reset'}
         title="Сбросить данные?"
-        message="Метрики вернутся к стартовому набору, история заменится демо-данными."
+        message="Метрики вернутся к стартовому набору, история отметок очистится."
         confirmLabel="Сбросить"
         onConfirm={handleConfirm}
         onCancel={closeConfirm}

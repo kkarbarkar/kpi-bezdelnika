@@ -196,9 +196,6 @@ export default function LoginScreen({ onSignedIn }) {
           <p aria-live="polite" className="sr-only">
             {checking ? 'Проверяем данные' : ''}
           </p>
-          <p className="text-sm text-muted-foreground">
-            Прототип: данные хранятся только в этом браузере, пароль не уходит на сервер.
-          </p>
         </div>
       </div>
     </main>

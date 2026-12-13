@@ -19,7 +19,7 @@ export default function WeeklyChart({ metrics, counts, today }) {
 
   return (
     <Card className="gap-4 bg-background p-6">
-      <h2 className="text-xl font-semibold">Weekly report</h2>
+      <h2 className="text-xl font-semibold">Отчёт за неделю</h2>
       {isEmpty ? (
         <p className="py-8 text-center text-muted-foreground">Отчётность за неделю отсутствует.</p>
       ) : (

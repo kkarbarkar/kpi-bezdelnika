@@ -5,7 +5,6 @@
 //   kpi-bezdelnika:v1:<userId>    — метрики и счётчики пользователя
 //   kpi-bezdelnika:weather        — выбранный город и флаг погодной амнистии
 //   kpi-bezdelnika:v1             — старый формат (до входа), переносится первому вошедшему и удаляется
-import { dateKey, lastNDays } from './dates.js';
 
 const LEGACY_STATE_KEY = 'kpi-bezdelnika:v1';
 const USERS_KEY = 'kpi-bezdelnika:users';
@@ -31,21 +30,12 @@ export const DEFAULT_METRICS = [
   { id: 'phone', name: 'Проверила телефон без причины', limit: 30 },
 ];
 
-// Стартовые метрики + демо-история за 6 прошлых дней. Сегодняшний день пустой.
-export function createDemoState(today = new Date()) {
-  const counts = {};
-  const pastDays = lastNDays(7, today).slice(0, -1);
-  for (const day of pastDays) {
-    const values = {};
-    for (const metric of DEFAULT_METRICS) {
-      values[metric.id] = Math.round(metric.limit * (0.3 + Math.random() * 0.9));
-    }
-    counts[dateKey(day)] = values;
-  }
+// Стартовые метрики с чистой историей (все счётчики по 0 для нового аккаунта).
+export function createDemoState() {
   return {
     version: 1,
     metrics: DEFAULT_METRICS.map((metric) => ({ ...metric })),
-    counts,
+    counts: {},
   };
 }
 
