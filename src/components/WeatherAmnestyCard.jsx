@@ -4,7 +4,6 @@ import {
   CloudFog,
   CloudLightning,
   CloudRain,
-  RefreshCw,
   Snowflake,
   Sun,
 } from 'lucide-react';
@@ -37,7 +36,7 @@ function formatTemp(temp) {
 }
 
 // Карточка «Погодная амнистия» в боковой колонке (DESIGN.md: bg-background, rounded-card, p-6).
-// Показывает реальную погоду из Open-Meteo и позволяет применить модификатор +50% к лимитам.
+// Показывает реальную погоду из Open-Meteo и позволяет временно увеличить дневные лимиты на 50%.
 export default function WeatherAmnestyCard({
   cityId,
   onCityChange,
@@ -54,20 +53,7 @@ export default function WeatherAmnestyCard({
     <Card className="gap-4 bg-background p-6" aria-label="Погодная амнистия">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-semibold">Погодная амнистия</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onRefresh}
-          disabled={status === 'loading'}
-          aria-label="Обновить прогноз погоды"
-          title="Обновить погоду"
-        >
-          <RefreshCw
-            aria-hidden="true"
-            className={status === 'loading' ? 'size-4 animate-spin' : 'size-4'}
-          />
-        </Button>
+        {active && <Badge variant="warning">Лимиты +50%</Badge>}
       </div>
 
       <div className="flex items-center justify-between gap-3">
@@ -101,7 +87,13 @@ export default function WeatherAmnestyCard({
       {status === 'error' && !weather && (
         <div className="rounded-tile bg-card p-4 text-sm text-muted-foreground">
           <p>Не удалось получить погоду. Действуют стандартные лимиты.</p>
-          <Button type="button" variant="outline" size="sm" className="mt-3 w-full text-sm" onClick={onRefresh}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3 w-full text-sm"
+            onClick={onRefresh}
+          >
             Повторить запрос
           </Button>
         </div>
@@ -109,18 +101,11 @@ export default function WeatherAmnestyCard({
 
       {weather && (
         <div className="flex flex-col gap-3 rounded-tile bg-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <WeatherIcon kind={weather.amnesty.kind} />
-              <span className="text-[15px] font-semibold tabular-nums">
-                {formatTemp(weather.temperature)} · {weather.amnesty.label}
-              </span>
-            </div>
-            {eligible && (
-              <Badge variant={active ? 'warning' : 'ok'}>
-                {active ? '+50% активно' : '+50% доступно'}
-              </Badge>
-            )}
+          <div className="flex items-center gap-2">
+            <WeatherIcon kind={weather.amnesty.kind} />
+            <span className="text-[15px] font-semibold tabular-nums">
+              {formatTemp(weather.temperature)} · {weather.amnesty.label}
+            </span>
           </div>
 
           <p className="text-sm leading-relaxed text-muted-foreground">{weather.amnesty.reason}</p>

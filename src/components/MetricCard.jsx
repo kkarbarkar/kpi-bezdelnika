@@ -50,36 +50,41 @@ export default function MetricCard({
         if (event.target === event.currentTarget) setShaking(false);
       }}
     >
-      <div className="flex items-center gap-2">
-        {/* metric-icon: белый круг 40 px, эмодзи 24 px — только декор. */}
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card" aria-hidden="true">
-          <img src={metricIconSrc(metric.id)} alt="" width={24} height={24} className="size-6" />
-        </span>
-        <h3 className="min-w-0 flex-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
-          {metric.name}
-        </h3>
-        <div className="-mr-1.5 flex shrink-0 items-start gap-0.5 self-start">
-          {onEdit && (
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          {/* metric-icon: белый круг 40 px, эмодзи 24 px — только декор. */}
+          <span
+            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card"
+            aria-hidden="true"
+          >
+            <img src={metricIconSrc(metric.id)} alt="" width={24} height={24} className="size-6" />
+          </span>
+          <div className="-mr-1.5 flex shrink-0 items-center gap-0.5">
+            {onEdit && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={onEdit}
+                aria-label={`Редактировать KPI „${metric.name}“`}
+                title="Редактировать KPI"
+              >
+                <Pencil className="size-4" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
-              onClick={onEdit}
-              aria-label={`Редактировать KPI „${metric.name}“`}
-              title="Редактировать KPI"
+              onClick={onDelete}
+              aria-label={`Удалить KPI „${metric.name}“`}
+              title="Ликвидировать KPI"
             >
-              <Pencil className="size-4" />
+              <X className="size-4" />
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onDelete}
-            aria-label={`Удалить KPI „${metric.name}“`}
-            title="Ликвидировать KPI"
-          >
-            <X className="size-4" />
-          </Button>
+          </div>
         </div>
+        <h3 className="min-h-[2.75rem] text-base leading-snug font-semibold break-words">
+          {metric.name}
+        </h3>
       </div>
 
       <div className="flex flex-col items-center gap-1.5">

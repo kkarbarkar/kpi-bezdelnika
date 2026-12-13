@@ -419,6 +419,7 @@ function Dashboard({ user, onLogout }) {
         open={Boolean(metricModal)}
         initialMetric={metricModal?.mode === 'edit' ? metricModal.metric : null}
         existingNames={state.metrics.map((m) => m.name)}
+        amnestyActive={limitMultiplier > 1}
         onSubmit={handleSaveMetric}
         onClose={() => setMetricModal(null)}
         onCloseAutoFocus={returnFocus}

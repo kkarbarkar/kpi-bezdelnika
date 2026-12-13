@@ -19,7 +19,7 @@ function normalizeName(name) {
 
 // Форма живёт внутри DialogContent: при закрытии окна она размонтируется,
 // поэтому при следующем открытии поля инициализируются заново.
-function MetricForm({ initialMetric, existingNames, onSubmit, onCancel, nameRef }) {
+function MetricForm({ initialMetric, existingNames, amnestyActive, onSubmit, onCancel, nameRef }) {
   const isEditing = Boolean(initialMetric);
   const [name, setName] = useState(initialMetric?.name ?? '');
   const [limit, setLimit] = useState(initialMetric ? String(initialMetric.limit) : '');
@@ -97,6 +97,11 @@ function MetricForm({ initialMetric, existingNames, onSubmit, onCancel, nameRef 
           }}
         />
         {limitInvalid && <FieldError>{error.message}</FieldError>}
+        {amnestyActive && !limitInvalid && (
+          <p className="text-xs text-muted-foreground">
+            Сейчас включена погодная амнистия: базовый лимит сохранится, а на сегодня к нему прибавится +50%.
+          </p>
+        )}
       </Field>
 
       <DialogFooter>
@@ -116,6 +121,7 @@ export default function AddMetricModal({
   open,
   initialMetric = null,
   existingNames,
+  amnestyActive = false,
   onSubmit,
   onClose,
   onCloseAutoFocus,
@@ -147,6 +153,7 @@ export default function AddMetricModal({
           key={initialMetric?.id ?? 'new'}
           initialMetric={initialMetric}
           existingNames={existingNames}
+          amnestyActive={amnestyActive}
           onSubmit={onSubmit}
           onCancel={onClose}
           nameRef={nameRef}
