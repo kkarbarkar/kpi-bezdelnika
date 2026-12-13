@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -285,7 +286,7 @@ function Dashboard({ user, onLogout }) {
         status={getDayStatus(state.metrics, todayCounts, limitMultiplier)}
       />
 
-      <div className="mt-5 mb-8">
+      <div className="mt-5 mb-5">
         <StatTiles
           today={todayTotal}
           over={countOverBudget(state.metrics, todayCounts, limitMultiplier)}
@@ -293,8 +294,19 @@ function Dashboard({ user, onLogout }) {
         />
       </div>
 
-      {/* От 1024 px — две колонки: карточки слева, Weekly report справа; уже — одна колонка. */}
-      <main className="page-columns">
+      <WeatherAmnestyCard
+        cityId={weatherPrefs.cityId}
+        onCityChange={(cityId) => setWeatherPrefs((prev) => ({ ...prev, cityId }))}
+        weather={weather}
+        status={weatherStatus}
+        amnestyEnabled={weatherPrefs.amnestyEnabled}
+        onToggleAmnesty={() =>
+          setWeatherPrefs((prev) => ({ ...prev, amnestyEnabled: !prev.amnestyEnabled }))
+        }
+        onRefresh={loadWeather}
+      />
+
+      <main className="flex flex-col gap-8">
         <section aria-labelledby="today-title">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 id="today-title" className="text-xl font-semibold">
@@ -339,6 +351,21 @@ function Dashboard({ user, onLogout }) {
                       }}
                     />
                   ))}
+                  {levelFilter === 'all' && (
+                    <button
+                      type="button"
+                      onClick={openAddModal}
+                      className="flex min-h-[260px] cursor-pointer flex-col items-center justify-center gap-3 rounded-card border-2 border-dashed border-border bg-background/60 p-6 text-muted-foreground transition-[border-color,background-color,color,translate] duration-200 hover:border-primary/40 hover:bg-primary-soft/40 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:outline-none motion-safe:hover:-translate-y-0.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="flex size-12 items-center justify-center rounded-full bg-card shadow-xs"
+                      >
+                        <Plus className="size-6" />
+                      </span>
+                      <span className="text-[15px] font-semibold">Добавить новый KPI</span>
+                    </button>
+                  )}
                 </div>
               )}
             </>
@@ -382,23 +409,13 @@ function Dashboard({ user, onLogout }) {
           )}
         </section>
 
-        <aside aria-label="Отчёт за неделю" className="flex flex-col gap-5">
-          <WeatherAmnestyCard
-            cityId={weatherPrefs.cityId}
-            onCityChange={(cityId) => setWeatherPrefs((prev) => ({ ...prev, cityId }))}
-            weather={weather}
-            status={weatherStatus}
-            amnestyEnabled={weatherPrefs.amnestyEnabled}
-            onToggleAmnesty={() =>
-              setWeatherPrefs((prev) => ({ ...prev, amnestyEnabled: !prev.amnestyEnabled }))
-            }
-            onRefresh={loadWeather}
-          />
+        <section aria-label="Аналитика за неделю" className="analytics-grid">
           <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
           <Leaderboard weekly={weekly} />
-          {/* Без метрик промо «Перевыполняете план?» противоречит «KPI не назначены» — скрываем. */}
-          {hasMetrics && <PromoCard />}
-        </aside>
+        </section>
+
+        {/* Без метрик промо «Перевыполняете план?» противоречит «KPI не назначены» — скрываем. */}
+        {hasMetrics && <PromoCard />}
       </main>
 
       <footer className="mt-10">

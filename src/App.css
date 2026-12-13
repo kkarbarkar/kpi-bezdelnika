@@ -3,7 +3,7 @@
  * Стили лежат в слое components, чтобы классы Tailwind (слой utilities) могли их переопределять.
  */
 @layer components {
-  /* Белый контейнер приложения на лавандовом фоне (DESIGN.md → app-shell), как во всех рефах. */
+  /* Белый контейнер приложения на лавандовом фоне (DESIGN.md → app-shell). */
   .app {
     max-width: 1240px;
     margin: 8px 8px 24px;
@@ -12,21 +12,27 @@
     border-radius: 24px;
   }
 
-  /* До 1024 px — одна колонка: карточки, под ними Weekly report. */
-  .page-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-
+  /* Полноширинная сетка карточек KPI: 1 → 2 → 3 колонки без пустой боковой дыры при малом числе метрик. */
   .metrics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
 
-  /* От 1024 px — две колонки: карточки слева, Weekly report (360 px) справа. */
+  /* Нижняя секция аналитики: 2 равные колонки на широком экране (Отчёт за неделю + Топ недели). */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  @media (min-width: 600px) {
+    .metrics-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   @media (min-width: 1024px) {
     .app {
       margin: 32px max(32px, calc((100% - 1240px) / 2)) 48px;
@@ -34,8 +40,12 @@
       border-radius: 32px;
     }
 
-    .page-columns {
-      grid-template-columns: minmax(0, 1fr) 360px;
+    .metrics-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .analytics-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

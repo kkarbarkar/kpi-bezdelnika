@@ -1,12 +1,11 @@
-// Промо-карточка под Weekly report (DESIGN.md → promo-card), в стиле «Got a Recipe That Rocks?» образца.
-// Только декор: без кнопок, ссылок и логики.
+// Промо-баннер под аналитикой (DESIGN.md → promo-card). Только декор: без кнопок и ссылок.
 export default function PromoCard() {
   return (
-    <div className="rounded-card bg-linear-to-br from-hero-from to-hero-to p-6 text-white">
-      <p className="font-display text-[26px] leading-[1.1] font-extrabold tracking-[-0.01em] italic">
+    <div className="flex flex-col justify-between gap-2 rounded-card bg-linear-to-r from-hero-from to-hero-pink px-6 py-5 text-white sm:flex-row sm:items-center sm:px-7">
+      <p className="font-display text-[22px] leading-[1.15] font-extrabold tracking-[-0.01em] italic sm:text-[26px]">
         Перевыполняете план по безделью?
       </p>
-      <p className="mt-3 text-base text-white/90">Отдел KPI гордится вами</p>
+      <p className="text-sm text-white/90 sm:text-base">Отдел KPI гордится вами</p>
     </div>
   );
 }

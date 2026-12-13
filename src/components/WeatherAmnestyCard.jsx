@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { WEATHER_CITIES } from '../weather.js';
 
 function WeatherIcon({ kind }) {
@@ -35,8 +34,7 @@ function formatTemp(temp) {
   return temp > 0 ? `+${temp}°C` : `${temp}°C`;
 }
 
-// Карточка «Погодная амнистия» в боковой колонке (DESIGN.md: bg-background, rounded-card, p-6).
-// Показывает реальную погоду из Open-Meteo и позволяет временно увеличить дневные лимиты на 50%.
+// Компактная горизонтальная полоса «Погодная амнистия» над сеткой KPI (DESIGN.md: bg-background, rounded-card).
 export default function WeatherAmnestyCard({
   cityId,
   onCityChange,
@@ -50,17 +48,50 @@ export default function WeatherAmnestyCard({
   const active = eligible && amnestyEnabled;
 
   return (
-    <Card className="gap-4 bg-background p-6" aria-label="Погодная амнистия">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Погодная амнистия</h2>
-        {eligible && <Badge variant={active ? 'warning' : 'ok'}>+50% к лимиту</Badge>}
+    <section
+      aria-labelledby="weather-amnesty-title"
+      className="mb-8 flex flex-col gap-4 rounded-card bg-background px-5 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between"
+    >
+      <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+        <span
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card"
+          aria-hidden="true"
+        >
+          <WeatherIcon kind={weather?.amnesty?.kind ?? 'clear'} />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h2 id="weather-amnesty-title" className="text-base font-semibold">
+              Погодная амнистия
+            </h2>
+            {weather && (
+              <span className="text-sm font-semibold text-foreground/80 tabular-nums">
+                {formatTemp(weather.temperature)} · {weather.amnesty.label}
+              </span>
+            )}
+            {eligible && <Badge variant={active ? 'warning' : 'ok'}>+50% к лимиту</Badge>}
+          </div>
+
+          {status === 'loading' && !weather && (
+            <p className="mt-0.5 text-sm text-muted-foreground">Запрашиваем метеосводку…</p>
+          )}
+          {status === 'error' && !weather && (
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Не удалось получить погоду. Действуют стандартные лимиты.
+            </p>
+          )}
+          {weather && (
+            <p className="mt-0.5 text-sm text-muted-foreground">{weather.amnesty.reason}</p>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="weather-city" className="text-sm text-muted-foreground">
-          Город
-        </label>
+      <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
         <div className="relative">
+          <label htmlFor="weather-city" className="sr-only">
+            Город для погодной амнистии
+          </label>
           <select
             id="weather-city"
             value={cityId}
@@ -78,52 +109,26 @@ export default function WeatherAmnestyCard({
             className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
           />
         </div>
-      </div>
 
-      {status === 'loading' && !weather && (
-        <p className="text-sm text-muted-foreground">Запрашиваем метеосводку Open-Meteo…</p>
-      )}
-
-      {status === 'error' && !weather && (
-        <div className="rounded-tile bg-card p-4 text-sm text-muted-foreground">
-          <p>Не удалось получить погоду. Действуют стандартные лимиты.</p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-3 w-full text-sm"
-            onClick={onRefresh}
-          >
+        {status === 'error' && !weather && (
+          <Button type="button" variant="outline" size="sm" className="text-sm" onClick={onRefresh}>
             Повторить запрос
           </Button>
-        </div>
-      )}
+        )}
 
-      {weather && (
-        <div className="flex flex-col gap-3 rounded-tile bg-card p-4">
-          <div className="flex items-center gap-2">
-            <WeatherIcon kind={weather.amnesty.kind} />
-            <span className="text-[15px] font-semibold tabular-nums">
-              {formatTemp(weather.temperature)} · {weather.amnesty.label}
-            </span>
-          </div>
-
-          <p className="text-sm leading-relaxed text-muted-foreground">{weather.amnesty.reason}</p>
-
-          {eligible && (
-            <Button
-              type="button"
-              size="sm"
-              variant={active ? 'outline' : 'default'}
-              aria-pressed={active}
-              onClick={onToggleAmnesty}
-              className="mt-1 w-full text-sm"
-            >
-              {active ? 'Отключить амнистию' : 'Применить амнистию'}
-            </Button>
-          )}
-        </div>
-      )}
-    </Card>
+        {eligible && (
+          <Button
+            type="button"
+            size="sm"
+            variant={active ? 'outline' : 'default'}
+            aria-pressed={active}
+            onClick={onToggleAmnesty}
+            className="text-sm"
+          >
+            {active ? 'Отключить амнистию' : 'Применить амнистию'}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
