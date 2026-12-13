@@ -18,10 +18,11 @@ function normalizeName(name) {
 }
 
 // Форма живёт внутри DialogContent: при закрытии окна она размонтируется,
-// поэтому при следующем открытии поля снова пустые.
-function AddMetricForm({ existingNames, onSubmit, onCancel, nameRef }) {
-  const [name, setName] = useState('');
-  const [limit, setLimit] = useState('');
+// поэтому при следующем открытии поля инициализируются заново.
+function MetricForm({ initialMetric, existingNames, onSubmit, onCancel, nameRef }) {
+  const isEditing = Boolean(initialMetric);
+  const [name, setName] = useState(initialMetric?.name ?? '');
+  const [limit, setLimit] = useState(initialMetric ? String(initialMetric.limit) : '');
   // { field: 'name' | 'limit', message }
   const [error, setError] = useState(null);
 
@@ -32,7 +33,13 @@ function AddMetricForm({ existingNames, onSubmit, onCancel, nameRef }) {
       setError({ field: 'name', message: 'Укажите название KPI.' });
       return;
     }
-    if (existingNames.some((existing) => normalizeName(existing) === normalizeName(cleanName))) {
+    const ownNormalized = initialMetric ? normalizeName(initialMetric.name) : null;
+    const isDuplicate = existingNames.some((existing) => {
+      const normalized = normalizeName(existing);
+      if (ownNormalized && normalized === ownNormalized) return false;
+      return normalized === normalizeName(cleanName);
+    });
+    if (isDuplicate) {
       setError({
         field: 'name',
         message: `KPI „${cleanName}“ уже существует. Придумайте другое название.`,
@@ -97,17 +104,24 @@ function AddMetricForm({ existingNames, onSubmit, onCancel, nameRef }) {
           Отмена
         </Button>
         <Button type="submit" variant="accent">
-          Утвердить
+          {isEditing ? 'Сохранить' : 'Утвердить'}
         </Button>
       </DialogFooter>
     </form>
   );
 }
 
-// Dialog из shadcn/ui (Radix): Esc и клик мимо окна закрывают его, фокус не выходит за окно,
-// страница под окном не прокручивается.
-export default function AddMetricModal({ open, existingNames, onSubmit, onClose, onCloseAutoFocus }) {
+// Dialog из shadcn/ui (Radix): создание нового или редактирование существующего KPI.
+export default function AddMetricModal({
+  open,
+  initialMetric = null,
+  existingNames,
+  onSubmit,
+  onClose,
+  onCloseAutoFocus,
+}) {
   const nameRef = useRef(null);
+  const isEditing = Boolean(initialMetric);
 
   return (
     <Dialog
@@ -127,9 +141,11 @@ export default function AddMetricModal({ open, existingNames, onSubmit, onClose,
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader>
-          <DialogTitle className="text-xl">Новый KPI</DialogTitle>
+          <DialogTitle className="text-xl">{isEditing ? 'Редактировать KPI' : 'Новый KPI'}</DialogTitle>
         </DialogHeader>
-        <AddMetricForm
+        <MetricForm
+          key={initialMetric?.id ?? 'new'}
+          initialMetric={initialMetric}
           existingNames={existingNames}
           onSubmit={onSubmit}
           onCancel={onClose}

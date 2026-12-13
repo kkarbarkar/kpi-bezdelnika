@@ -8,8 +8,10 @@ const ICONS = {
   phone: 'mobile_phone_3d.png', // 📱 Проверила телефон без причины
 };
 
+import { assetUrl } from './assets.js';
+
 const CUSTOM_ICON = 'pushpin_3d.png'; // 📌
 
 export function metricIconSrc(metricId) {
-  return `/emoji/${ICONS[metricId] ?? CUSTOM_ICON}`;
+  return assetUrl(`emoji/${ICONS[metricId] ?? CUSTOM_ICON}`);
 }

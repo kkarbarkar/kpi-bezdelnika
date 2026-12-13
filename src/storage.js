@@ -8,9 +8,11 @@ import { dateKey, lastNDays } from './dates.js';
 
 const LEGACY_STATE_KEY = 'kpi-bezdelnika:v1';
 const USERS_KEY = 'kpi-bezdelnika:users';
-const SESSION_KEY = 'kpi-bezdelnika:session';
+export const SESSION_KEY = 'kpi-bezdelnika:session';
+const WEATHER_PREFS_KEY = 'kpi-bezdelnika:weather';
 
-const stateKey = (userId) => `${LEGACY_STATE_KEY}:${userId}`;
+export const getStateKey = (userId) => `${LEGACY_STATE_KEY}:${userId}`;
+const stateKey = getStateKey;
 
 export const DEFAULT_METRICS = [
   { id: 'fridge', name: 'Открыла холодильник', limit: 10 },
@@ -147,4 +149,24 @@ export function saveSession(userId) {
 
 export function clearSession() {
   removeKey(SESSION_KEY);
+}
+
+// ---------- Настройки погодной амнистии ----------
+
+export function loadWeatherPrefs() {
+  const prefs = readJson(WEATHER_PREFS_KEY);
+  if (!prefs || typeof prefs !== 'object') {
+    return { cityId: 'moscow', amnestyEnabled: false };
+  }
+  return {
+    cityId: typeof prefs.cityId === 'string' ? prefs.cityId : 'moscow',
+    amnestyEnabled: Boolean(prefs.amnestyEnabled),
+  };
+}
+
+export function saveWeatherPrefs(prefs) {
+  writeJson(WEATHER_PREFS_KEY, {
+    cityId: typeof prefs.cityId === 'string' ? prefs.cityId : 'moscow',
+    amnestyEnabled: Boolean(prefs.amnestyEnabled),
+  });
 }

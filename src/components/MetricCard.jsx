@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -12,9 +12,20 @@ import { metricIconSrc } from '../metricIcons.js';
 // пастель ничего не означает. Over budget перекрашивает карточку целиком (фон + рамка 2 px).
 const TILE_CLASS = ['bg-tile-blue', 'bg-tile-cream', 'bg-tile-green', 'bg-tile-pink'];
 
-export default function MetricCard({ metric, index, count, appear, onIncrement, onDecrement, onDelete }) {
-  const usage = getUsage(count, metric.limit);
+export default function MetricCard({
+  metric,
+  effectiveLimit = metric.limit,
+  index,
+  count,
+  appear,
+  onIncrement,
+  onDecrement,
+  onEdit,
+  onDelete,
+}) {
+  const usage = getUsage(count, effectiveLimit);
   const isOver = usage.level === 'danger';
+  const hasWeatherBonus = effectiveLimit > metric.limit;
 
   // Только отображение (DESIGN.md → Do's, движение): после ±1 число подпрыгивает,
   // в момент перехода в Over budget карточка один раз покачивается. Первая отрисовка — без анимации.
@@ -39,7 +50,7 @@ export default function MetricCard({ metric, index, count, appear, onIncrement, 
         if (event.target === event.currentTarget) setShaking(false);
       }}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         {/* metric-icon: белый круг 40 px, эмодзи 24 px — только декор. */}
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card" aria-hidden="true">
           <img src={metricIconSrc(metric.id)} alt="" width={24} height={24} className="size-6" />
@@ -47,17 +58,29 @@ export default function MetricCard({ metric, index, count, appear, onIncrement, 
         <h3 className="min-w-0 flex-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
           {metric.name}
         </h3>
-        {/* Зона нажатия 40×40, отрицательный отступ выравнивает «×» по краю карточки. */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-2 self-start"
-          onClick={onDelete}
-          aria-label={`Удалить KPI „${metric.name}“`}
-          title="Ликвидировать KPI"
-        >
-          <X />
-        </Button>
+        <div className="-mr-2 flex shrink-0 items-start">
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onEdit}
+              aria-label={`Редактировать KPI „${metric.name}“`}
+              title="Редактировать KPI"
+            >
+              <Pencil className="size-4" />
+            </Button>
+          )}
+          {/* Зона нажатия 40×40, отрицательный отступ выравнивает «×» по краю карточки. */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            aria-label={`Удалить KPI „${metric.name}“`}
+            title="Ликвидировать KPI"
+          >
+            <X />
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col items-center gap-1.5">
@@ -81,7 +104,15 @@ export default function MetricCard({ metric, index, count, appear, onIncrement, 
           {count}
         </strong>{' '}
         /{' '}
-        {metric.limit}
+        {effectiveLimit}
+        {hasWeatherBonus && (
+          <span
+            className="ml-1.5 text-xs font-medium text-primary"
+            title={`Базовый лимит: ${metric.limit}. Действует погодная амнистия +50%.`}
+          >
+            (база {metric.limit})
+          </span>
+        )}
       </p>
 
       <div className="mt-auto grid grid-cols-2 gap-2">

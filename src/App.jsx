@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -8,7 +8,17 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { Separator } from '@/components/ui/separator';
-import { createDemoState, createMetricId, loadState, saveState } from './storage.js';
+import {
+  SESSION_KEY,
+  createDemoState,
+  createMetricId,
+  getStateKey,
+  loadState,
+  loadWeatherPrefs,
+  saveState,
+  saveWeatherPrefs,
+} from './storage.js';
+import { assetUrl } from './assets.js';
 import { dateKey } from './dates.js';
 import Header from './components/Header.jsx';
 import MetricCard from './components/MetricCard.jsx';
@@ -19,11 +29,13 @@ import PromoCard from './components/PromoCard.jsx';
 import HeroCard from './components/HeroCard.jsx';
 import StatTiles from './components/StatTiles.jsx';
 import Leaderboard from './components/Leaderboard.jsx';
+import WeatherAmnestyCard from './components/WeatherAmnestyCard.jsx';
 import { countOverBudget, getDayStatus, getTodayTotal, getWeeklyByMetric } from './summary.js';
 import LoginScreen from './components/LoginScreen.jsx';
 import LevelFilter from './components/LevelFilter.jsx';
 import { getUsage } from './usage.js';
 import { getCurrentUser, logout } from './auth.js';
+import { fetchCityWeather, getEffectiveLimit } from './weather.js';
 
 function setCount(state, day, metricId, value) {
   const dayCounts = state.counts[day] ?? {};
@@ -33,7 +45,7 @@ function setCount(state, day, metricId, value) {
   };
 }
 
-function reducer(state, action) {
+export function reducer(state, action) {
   switch (action.type) {
     case 'increment': {
       const current = state.counts[action.day]?.[action.metricId] ?? 0;
@@ -46,6 +58,13 @@ function reducer(state, action) {
     }
     case 'addMetric':
       return { ...state, metrics: [...state.metrics, action.metric] };
+    case 'editMetric':
+      return {
+        ...state,
+        metrics: state.metrics.map((m) =>
+          m.id === action.metricId ? { ...m, name: action.name, limit: action.limit } : m,
+        ),
+      };
     case 'deleteMetric': {
       // Вместе с метрикой удаляется её история.
       const counts = {};
@@ -60,6 +79,7 @@ function reducer(state, action) {
         counts,
       };
     }
+    case 'syncExternal':
     case 'reset':
       return action.state;
     default:
@@ -71,6 +91,17 @@ function reducer(state, action) {
 // key={user.id}: при смене пользователя дашборд монтируется заново со своими данными.
 export default function App() {
   const [user, setUser] = useState(getCurrentUser);
+
+  // Синхронизация сессии между вкладками браузера (выход/смена аккаунта в другой вкладке).
+  useEffect(() => {
+    function handleStorage(event) {
+      if (event.key === SESSION_KEY || event.key === null) {
+        setUser(getCurrentUser());
+      }
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   if (!user) return <LoginScreen onSignedIn={setUser} />;
 
@@ -94,7 +125,8 @@ function Dashboard({ user, onLogout }) {
   // карточки появляются с fade + scale (сетка перемонтируется по key).
   const [levelFilter, setLevelFilter] = useState('all');
   const [filterTouched, setFilterTouched] = useState(false);
-  const [isModalOpen, setModalOpen] = useState(false);
+  // Модалка метрики: null (закрыта), { mode: 'add' } или { mode: 'edit', metric }.
+  const [metricModal, setMetricModal] = useState(null);
   // Что ждёт подтверждения: { kind: 'delete', metric } или { kind: 'reset' }.
   const [confirmRequest, setConfirmRequest] = useState(null);
   // Последний запрос нужен, чтобы текст окна не пропадал во время анимации закрытия.
@@ -105,6 +137,44 @@ function Dashboard({ user, onLogout }) {
   const openerRef = useRef(null);
   // Текущий день. Сам обновляется после полуночи, даже если ничего не нажимать.
   const [today, setToday] = useState(() => dateKey());
+
+  // Погодная амнистия (внешний API Open-Meteo).
+  const [weatherPrefs, setWeatherPrefs] = useState(loadWeatherPrefs);
+  const [weather, setWeather] = useState(null);
+  const [weatherStatus, setWeatherStatus] = useState('loading');
+  const [weatherNonce, setWeatherNonce] = useState(0);
+
+  const loadWeather = useCallback(() => {
+    setWeatherNonce((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    saveWeatherPrefs(weatherPrefs);
+  }, [weatherPrefs]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    setWeatherStatus('loading');
+    fetchCityWeather(weatherPrefs.cityId, { signal: controller.signal })
+      .then((result) => {
+        if (cancelled) return;
+        setWeather(result);
+        setWeatherStatus('ready');
+      })
+      .catch((err) => {
+        if (cancelled || err?.name === 'AbortError') return;
+        setWeatherStatus('error');
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [weatherPrefs.cityId, weatherNonce]);
+
+  const limitMultiplier =
+    weather?.amnesty?.eligible && weatherPrefs.amnestyEnabled ? weather.amnesty.multiplier : 1;
+
   const todayCounts = state.counts[today] ?? {};
   const hasMetrics = state.metrics.length > 0;
   const todayTotal = getTodayTotal(state.metrics, todayCounts);
@@ -112,16 +182,36 @@ function Dashboard({ user, onLogout }) {
   const weekTotal = weekly.reduce((sum, row) => sum + row.total, 0);
   const cards = state.metrics.map((metric, index) => {
     const count = todayCounts[metric.id] ?? 0;
-    return { metric, index, count, level: getUsage(count, metric.limit).level };
+    const effectiveLimit = getEffectiveLimit(metric.limit, limitMultiplier);
+    return { metric, effectiveLimit, index, count, level: getUsage(count, effectiveLimit).level };
   });
   const filterCounts = { all: cards.length, ok: 0, warning: 0, danger: 0 };
   for (const card of cards) filterCounts[card.level] += 1;
   const visibleCards =
     levelFilter === 'all' ? cards : cards.filter((card) => card.level === levelFilter);
 
+  const skipNextSaveRef = useRef(false);
+
   useEffect(() => {
+    if (skipNextSaveRef.current) {
+      skipNextSaveRef.current = false;
+      return;
+    }
     saveState(user.id, state);
   }, [user.id, state]);
+
+  // Синхронизация метрик и отметок между открытыми вкладками одного пользователя.
+  useEffect(() => {
+    const key = getStateKey(user.id);
+    function handleStorage(event) {
+      if (event.key === key) {
+        skipNextSaveRef.current = true;
+        dispatch({ type: 'syncExternal', state: loadState(user.id) });
+      }
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [user.id]);
 
   useEffect(() => {
     const syncDay = () => setToday(dateKey());
@@ -157,12 +247,21 @@ function Dashboard({ user, onLogout }) {
 
   function openAddModal(event) {
     rememberOpener(event);
-    setModalOpen(true);
+    setMetricModal({ mode: 'add' });
   }
 
-  function handleAdd({ name, limit }) {
-    dispatch({ type: 'addMetric', metric: { id: createMetricId(), name, limit } });
-    setModalOpen(false);
+  function openEditModal(metric, event) {
+    rememberOpener(event);
+    setMetricModal({ mode: 'edit', metric });
+  }
+
+  function handleSaveMetric({ name, limit }) {
+    if (metricModal?.mode === 'edit') {
+      dispatch({ type: 'editMetric', metricId: metricModal.metric.id, name, limit });
+    } else {
+      dispatch({ type: 'addMetric', metric: { id: createMetricId(), name, limit } });
+    }
+    setMetricModal(null);
   }
 
   function handleConfirm() {
@@ -183,13 +282,13 @@ function Dashboard({ user, onLogout }) {
       <HeroCard
         name={user.name}
         total={todayTotal}
-        status={getDayStatus(state.metrics, todayCounts)}
+        status={getDayStatus(state.metrics, todayCounts, limitMultiplier)}
       />
 
       <div className="mt-5 mb-8">
         <StatTiles
           today={todayTotal}
-          over={countOverBudget(state.metrics, todayCounts)}
+          over={countOverBudget(state.metrics, todayCounts, limitMultiplier)}
           week={weekTotal}
         />
       </div>
@@ -223,15 +322,17 @@ function Dashboard({ user, onLogout }) {
                 </p>
               ) : (
                 <div className="metrics-grid" key={levelFilter}>
-                  {visibleCards.map(({ metric, index, count }) => (
+                  {visibleCards.map(({ metric, effectiveLimit, index, count }) => (
                     <MetricCard
                       key={metric.id}
                       metric={metric}
+                      effectiveLimit={effectiveLimit}
                       index={index}
                       appear={filterTouched || !initialMetricIds.current.has(metric.id)}
                       count={count}
                       onIncrement={() => changeCount('increment', metric.id)}
                       onDecrement={() => changeCount('decrement', metric.id)}
+                      onEdit={(event) => openEditModal(metric, event)}
                       onDelete={(event) => {
                         rememberOpener(event);
                         setConfirmRequest({ kind: 'delete', metric });
@@ -246,7 +347,7 @@ function Dashboard({ user, onLogout }) {
             <Empty className="gap-5 rounded-card bg-linear-to-br from-hero-from to-hero-to p-10 text-white md:p-10">
               <EmptyHeader className="gap-3">
                 <img
-                  src="/emoji/sleeping_face_3d.png"
+                  src={assetUrl('emoji/sleeping_face_3d.png')}
                   alt=""
                   aria-hidden="true"
                   width={96}
@@ -282,6 +383,17 @@ function Dashboard({ user, onLogout }) {
         </section>
 
         <aside aria-label="Weekly report" className="flex flex-col gap-5">
+          <WeatherAmnestyCard
+            cityId={weatherPrefs.cityId}
+            onCityChange={(cityId) => setWeatherPrefs((prev) => ({ ...prev, cityId }))}
+            weather={weather}
+            status={weatherStatus}
+            amnestyEnabled={weatherPrefs.amnestyEnabled}
+            onToggleAmnesty={() =>
+              setWeatherPrefs((prev) => ({ ...prev, amnestyEnabled: !prev.amnestyEnabled }))
+            }
+            onRefresh={loadWeather}
+          />
           <WeeklyChart metrics={state.metrics} counts={state.counts} today={today} />
           <Leaderboard weekly={weekly} />
           {/* Без метрик промо «Перевыполняете план?» противоречит «KPI не назначены» — скрываем. */}
@@ -304,10 +416,11 @@ function Dashboard({ user, onLogout }) {
       </footer>
 
       <AddMetricModal
-        open={isModalOpen}
+        open={Boolean(metricModal)}
+        initialMetric={metricModal?.mode === 'edit' ? metricModal.metric : null}
         existingNames={state.metrics.map((m) => m.name)}
-        onSubmit={handleAdd}
-        onClose={() => setModalOpen(false)}
+        onSubmit={handleSaveMetric}
+        onClose={() => setMetricModal(null)}
         onCloseAutoFocus={returnFocus}
       />
 

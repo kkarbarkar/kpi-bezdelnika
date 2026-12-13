@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AuthError, PASSWORD_MIN, login, register } from '../auth.js';
+import { assetUrl } from '../assets.js';
 
 // Конечный автомат входа (ARCHITECTURE.md → «Конечный автомат входа»):
 //   guest ──отправка──▶ checking ──успех──▶ signedIn (экран сменяется дашбордом)
@@ -154,7 +155,7 @@ export default function LoginScreen({ onSignedIn }) {
           KPI
           {/* Ленивец стоит в строке рядом с «KPI», а не поверх текста: так он не закрывает буквы ни на какой ширине. */}
           <img
-            src="/emoji/sloth_3d.png"
+            src={assetUrl('emoji/sloth_3d.png')}
             alt=""
             aria-hidden="true"
             width={200}

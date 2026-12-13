@@ -1,5 +1,6 @@
 import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { assetUrl } from '../assets.js';
 import { formatLongDate } from '../dates.js';
 
 // Блок пользователя (DESIGN.md → user-block): кружок с первой буквой имени, имя, «Выйти».
@@ -35,7 +36,7 @@ export default function Header({ user, onLogout }) {
             KPI бездельника
           </h1>
           <img
-            src="/emoji/yawning_face_3d.png"
+            src={assetUrl('emoji/yawning_face_3d.png')}
             alt=""
             aria-hidden="true"
             width={40}

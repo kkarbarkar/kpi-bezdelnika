@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge';
+import { assetUrl } from '../assets.js';
 import { pluralize } from '../usage.js';
 
 // Hero-карточка (DESIGN.md → hero-card), как «Hello, Vipin» в ref-05 и «Unlock Pro Insights» в ref-04:
@@ -31,7 +32,7 @@ export default function HeroCard({ name, total, status }) {
         </p>
       )}
       <img
-        src="/emoji/sloth_3d.png"
+        src={assetUrl('emoji/sloth_3d.png')}
         alt=""
         aria-hidden="true"
         width={240}
