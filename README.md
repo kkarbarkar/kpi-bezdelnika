@@ -1,5 +1,7 @@
 # KPI бездельника
 
+**Опубликованная версия (HTTPS):** https://kkarbarkar.github.io/kpi-bezdelnika/
+
 «Очень серьёзный корпоративный дашборд» для шуточных метрик прокрастинации: учёт дневных лимитов, переход в `Over budget`, недельный отчёт, рейтинг «Топ безделья недели», внешняя «Погодная амнистия» (Open-Meteo API) и раздельные профили пользователей.
 
 ## Возможности
@@ -38,7 +40,7 @@ npx playwright install chromium
 npm run test:smoke
 
 # Smoke-тест против опубликованной HTTPS-версии
-PLAYWRIGHT_BASE_URL=https://<username>.github.io/kpi-bezdelnika/ npm run test:smoke
+PLAYWRIGHT_BASE_URL=https://kkarbarkar.github.io/kpi-bezdelnika/ npm run test:smoke
 ```
 
 ## CI/CD и публикация
